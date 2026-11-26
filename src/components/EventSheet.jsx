@@ -7,6 +7,7 @@ import { countRsvp, coverage } from '../lib/stats';
 import { useAuth } from '../hooks/useAuth';
 import { useEventAttendance } from '../hooks/useEventAttendance';
 import { useTeamData } from '../hooks/useTeamData';
+import BagNeeds from './BagNeeds';
 import EventTitle from './EventTitle';
 import LineupSheet from './LineupSheet';
 import RsvpButtons from './RsvpButtons';
@@ -54,6 +55,8 @@ export default function EventSheet({ eventId, onClose }) {
         <dt>球衣</dt><dd>{event.jersey || '—'}</dd>
         {event.note && <><dt>備註</dt><dd className="note">{event.note}</dd></>}
       </dl>
+
+      {!past && !rain && <BagNeeds event={event} byPlayer={byPlayer} />}
 
       {!past && !rain && (
         <>

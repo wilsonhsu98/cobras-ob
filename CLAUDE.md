@@ -47,7 +47,7 @@ events/{eventId}              date('YYYY-MM-DD'), dateKey(20261115), start, end,
                               status(on|rain), seriesId
 events/{eventId}/attendance/{playerId}
                               playerId, eventId, rsvp(yes|late|no|null), updatedAt
-bags/{bagId}                  name, items[{name,qty}], holderId
+bags/{bagId}                  name, items[{name,qty}], requiredFor[]（必帶場合：practice|hardball|rubberball|softball，沒有這欄位＝不必帶）, holderId
 bagPhotos/{bagId}             dataUrl, updatedAt   （球具照片，文件 ID 同 bagId；另放一個集合，只有球具頁與管理頁訂閱）
 playerPhotos/{playerId}       dataUrl, updatedAt   （球員自己上傳的頭像，文件 ID 同 playerId；160px 方形 JPEG，約 5～10KB）
 handoffs/{handoffId}          bagId, bagName, fromId, toId, byId, missing, createdAt   （保管紀錄，建立後不可改）
@@ -75,7 +75,7 @@ lineBindings/{lineUserId}     playerId, lineName, boundAt   （只有 Function �
 - `pictureUrl`（LINE 頭像網址）只有 `line-auth` Function 在登入時寫入，來源是 LINE ID token 的 `picture`；解除綁定時清掉。已綁定的人每次打開 app 都會在背景重新換 token，所以在 LINE 換頭像後重新打開就會更新（不是即時）。
 - 球員也可以在「編輯我的球員卡」自己上傳頭像（`playerPhotos`，只有本人能寫、`dataUrl` 不超過 8 萬字元；本人或管理者能刪）。Avatar 的優先順序：自己上傳的 → LINE 頭像 → 姓氏，其中一個載入失敗就換下一個。LINE 沒有開放 API 讓第三方改使用者的 LINE 頭像，所以**無法把自訂頭像同步回 LINE**；「改回用 LINE 頭像」鈕做的是刪掉自己上傳的那張，並呼叫一次 `exchange({ silent: true })` 讓 `line-auth` 把最新的 LINE 頭像寫回。`playerPhotos` 由 `TeamDataProvider` 訂閱一次（全隊約 30 張、各約 10KB），**不算進 loading／error**（頭像只是裝飾）。解除綁定、刪除球員時要一併刪掉 `playerPhotos`，免得換人綁同一個位子時還看到前一個人的照片。
 - 球具保管一步完成、沒有輪值：任何成員都能接手（只能把 `holderId` 改成自己，不需原保管人同意）；指定別人保管只有管理者。每次換手寫一筆 `handoffs`（`byId` 不等於 `toId` 代表是管理者指定）。
-- 球具新增、編輯（名稱、品項、照片）、刪除只有管理者，在「管理」頁的「球具管理」。`bagPhotos` 成員可讀、管理者可寫，rules 限制只有 `dataUrl`、`updatedAt` 兩個欄位且 `dataUrl` 不超過 40 萬字元。刪除球具時 `handoffs` 保留（上面記有當時的球具名稱）。
+- 球具新增、編輯（名稱、品項、必帶場合、照片）、刪除只有管理者，在「管理」頁的「球具管理」。`bagPhotos` 成員可讀、管理者可寫，rules 限制只有 `dataUrl`、`updatedAt` 兩個欄位且 `dataUrl` 不超過 40 萬字元。刪除球具時 `handoffs` 保留（上面記有當時的球具名稱）。
 - 改 rules 時請在 Emulator 實際操作驗證。
 
 ## 設計規範
@@ -98,6 +98,7 @@ lineBindings/{lineUserId}     playerId, lineName, boundAt   （只有 Function �
 - 上線前只需要基本名單（姓名、綽號、背號、管理職），其餘由本人在「編輯我的球員卡」補。
 - 「與眼鏡蛇的關係」（`relation`）是選填的自由文字，例如「小孩五年級」「少棒校友」「朋友介紹」，由本人在「編輯我的球員卡」填寫；提示「只有隊員看得到、有小孩不必寫全名」。原本欄位叫 `kid`（小孩），但不是每個人都因小孩而來，所以改名；prod 還沒匯入名單時改最省事，之後再改就要寫遷移。球員視窗的標籤較長，所以 `.kv` 加 `wide` 變體放寬標籤欄。
 - 點將錄不放能力評分，避免程度落差造成尷尬。
+- **必帶球具**：球具袋有「必帶場合」（`requiredFor`，練球／硬式／軟式／壘球可複選，聚會沒有；顯示順序固定，由 `BAG_EVENT_TYPES` 決定、與勾選先後和存的順序無關；常數 `BAG_EVENT_TYPES`、`BAG_TYPE_LABEL`），管理者在球具編輯視窗勾選。活動視窗（即將舉行、沒有雨天取消）的「必帶球具（n 項）」區塊（`BagNeeds.jsx`，判斷在 `src/lib/bags.js`）列出這種活動要帶的袋子。**球具不另外簽到，到不到看「保管人」對這場的回覆**（保管人已經回覆過一次，不要讓人多按一次；換保管人後自動換成新保管人的狀態）：會到＝綠框、會遲到＝黃框（沿用會遲到的 `--maybe`）、不會到或沒有保管人＝紅框、還沒回覆＝灰色虛線框。**「尚未回覆」刻意不用紅色**：活動剛建立時全隊都沒回覆，會變成一整排紅框、失去警示力，要等保管人真的按「不會到」才轉紅。每種狀態除了框色還有 ✓△✕？ 符號與文字（有人紅綠色盲、又常在陽光下看手機）。綠色 token `--ok`／`--ok-soft` 只用在這個區塊（「會到」按鈕仍是橘色），三處主題都要有。紅框附「我來保管」（直接開接手視窗，會到的人當場接手）；管理者另有「指定保管人」。已結束的活動不顯示（保管人會換，顯示的是現在的保管人、不是當時的）。LINE 公告多一行 `🎒 必帶球具`，保管人不會到的另加 ⚠️ 提醒先轉交。保管人只有一個人，轉交後所有未來場次都換成新保管人（沒有「只有這場換人帶」）。**舊球具沒有 `requiredFor`＝不必帶、不會有提醒，上線後要由管理者到球具管理逐一勾選**。保管人按「不會到」的當下就提醒他轉交，還沒做。
 - 位置缺口（沒有投手、捕手、會到的人不足 9 人）要明顯提示；人數不足的寫法是「還差 N 人才夠開賽」，不要寫「不到 9 人」（會被讀成 9 人不會到）。
 - 活動視窗（即將舉行的活動）的「出席名單」標題旁，**管理者**有「全螢幕名單」按鈕（`LineupSheet.jsx`）：蓋滿整個畫面，分「會到／會遲到／不會到／尚未回覆」四區，每區兩欄（依背號由左到右、由上到下）列出背號、全名、守位，全名後面空一格接綽號（現場都叫綽號，對得上人）。背號用等寬字體，個位數改成全形數字（２），並放在固定寬度（兩個字寬）的格子裡置中，個位數和兩位數的中心線才對得齊（不另外載入 CJK 等寬字型）。用途是隊長到場後對照著填紙本的先發名單，所以字大、不放能力；一般隊員看不到這顆按鈕。`Sheet` 有 `full` 屬性可做全螢幕版，疊兩層視窗時 Esc 只關最上面那層。
 - 活動視窗（即將舉行、沒有雨天取消的活動）有「加到手機行事曆」：Google 行事曆連結與 .ics 下載（`src/lib/calendar.js`）。**單場、純前端、存進去是一份複本**，之後活動改時間或雨天取消不會同步，視窗裡有寫提示；已結束或雨天取消的活動不顯示。時間轉成 UTC 字串（台北固定 UTC+8），.ics 的 UID 是 `{eventId}@cobras-ob`，同一場重複匯入不會重複。在 LINE 內建瀏覽器裡 Google 連結用 `openExternal`（`liff.openWindow` 開系統瀏覽器）；.ics 是 blob 下載，**LINE iOS 內建瀏覽器可能下載不了，需用實機測**，不行的話改走 Netlify Function 提供 .ics 網址（用查詢參數帶活動資料就不必驗證）。「訂閱整隊行事曆」（Function 輸出 ICS、網址帶祕密 token）還沒做，Google 重新抓訂閱的頻率是幾小時到一天，雨天取消不會即時。

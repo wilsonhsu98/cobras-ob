@@ -9,6 +9,7 @@ import {
 } from '../lib/actions';
 import { useAuth } from '../hooks/useAuth';
 import { useBagPhotos } from '../hooks/useBagPhotos';
+import { requiredLabel } from '../lib/bags';
 import { heldEvents } from '../lib/stats';
 import { useAllAttended, useEventAttendance } from '../hooks/useEventAttendance';
 import { useTeamData } from '../hooks/useTeamData';
@@ -118,15 +119,15 @@ function EventStatusList() {
 }
 
 function AnnouncementCard() {
-  const { events, players } = useTeamData();
+  const { events, players, bags } = useTeamData();
   const toast = useToast();
   const upcoming = events.filter((e) => !isPastEvent(e));
   const [eventId, setEventId] = useState('');
   const selected = upcoming.find((e) => e.id === eventId) || upcoming[0];
   const { data: attendance } = useEventAttendance(selected?.id);
   const generated = useMemo(
-    () => (selected ? buildAnnouncement(selected, attendance, players, liffUrl()) : ''),
-    [selected, attendance, players]
+    () => (selected ? buildAnnouncement(selected, attendance, players, liffUrl(), bags) : ''),
+    [selected, attendance, players, bags]
   );
   const [text, setText] = useState('');
   useEffect(() => { setText(generated); }, [generated]);
@@ -188,6 +189,7 @@ function BagAdmin() {
             <div className="t">
               <b>{b.name}</b>
               <div>{b.items.map((i) => `${i.name} ${i.qty}`).join('，')}　保管：{nickOf(b.holderId)}</div>
+              <div>必帶：{requiredLabel(b) || '—'}</div>
             </div>
             <RowMenu
               title={b.name}

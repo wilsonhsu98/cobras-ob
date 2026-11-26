@@ -100,17 +100,18 @@ function applyBagPhoto(batch, bagId, photo) {
   else batch.delete(bagPhotoRef(bagId));
 }
 
-export async function addBag({ name, items, holderId, photo }) {
+// requiredFor：必帶場合（活動類型的 key 陣列，見 BAG_EVENT_TYPES），空陣列代表不是必帶
+export async function addBag({ name, items, requiredFor = [], holderId, photo }) {
   const ref = doc(collection(db, COL.bags));
   const batch = writeBatch(db);
-  batch.set(ref, { name, items, holderId, updatedAt: serverTimestamp() });
+  batch.set(ref, { name, items, requiredFor, holderId, updatedAt: serverTimestamp() });
   applyBagPhoto(batch, ref.id, photo);
   await batch.commit();
 }
 
-export async function updateBag(bagId, { name, items }, photo) {
+export async function updateBag(bagId, { name, items, requiredFor = [] }, photo) {
   const batch = writeBatch(db);
-  batch.update(doc(db, COL.bags, bagId), { name, items, updatedAt: serverTimestamp() });
+  batch.update(doc(db, COL.bags, bagId), { name, items, requiredFor, updatedAt: serverTimestamp() });
   applyBagPhoto(batch, bagId, photo);
   await batch.commit();
 }

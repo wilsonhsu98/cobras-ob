@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { collection, limit, orderBy, query } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { COL } from '../lib/constants';
+import { requiredLabel } from '../lib/bags';
 import { shortDate } from '../lib/dates';
 import { useAuth } from '../hooks/useAuth';
 import { useBagPhotos } from '../hooks/useBagPhotos';
@@ -35,6 +36,7 @@ export default function GearPage() {
             <div>
               <div className="bag-name">{b.name}</div>
               <div className="bag-items">{b.items.map((i) => `${i.name} ${i.qty}`).join('，')}</div>
+              {requiredLabel(b) && <div className="bag-items"><b>必帶</b>：{requiredLabel(b)}</div>}
             </div>
             {photos.get(b.id) && <img className="bag-thumb" src={photos.get(b.id)} alt={`${b.name}的照片`} />}
           </div>

@@ -26,7 +26,11 @@ export const EVENT_TYPE_LABEL = {
   practice: '練球', hardball: '硬式比賽', rubberball: '軟式比賽', softball: '壘球比賽', party: '聚會',
 };
 
-export const JERSEYS = ['條紋衣', '練習衣', '隨意穿'];
+// 球具袋的「必帶場合」：哪幾種活動要帶這個袋子（聚會不用）。順序就是表單勾選鈕與顯示的順序
+export const BAG_EVENT_TYPES = ['practice', 'hardball', 'rubberball', 'softball'];
+export const BAG_TYPE_LABEL = { practice: '練球', hardball: '硬式', rubberball: '軟式', softball: '壘球' };
+
+export const JERSEYS =['條紋衣', '練習衣', '隨意穿'];
 export const DEFAULT_JERSEY = '練習衣'; // 新增活動時的預設（不要用 JERSEYS[0]，選單順序跟預設是兩回事）
 
 // 管理職：有任何一個就有管理權限（players.isAdmin），各職務的權限完全相同，差別只在標示身分。

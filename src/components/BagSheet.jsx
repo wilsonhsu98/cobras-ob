@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { addBag, updateBag } from '../lib/actions';
+import { BAG_EVENT_TYPES, BAG_TYPE_LABEL } from '../lib/constants';
 import { imageToDataUrl } from '../lib/image';
 import { useTeamData } from '../hooks/useTeamData';
 import { useToast } from '../hooks/useToast';
@@ -15,6 +16,7 @@ export default function BagSheet({ bag, photo, onClose }) {
   const [items, setItems] = useState(() => (
     bag?.items?.length ? bag.items.map((i) => ({ name: i.name, qty: String(i.qty) })) : [{ name: '', qty: '1' }]
   ));
+  const [required, setRequired] = useState(() => bag?.requiredFor ?? []); // 必帶場合（活動類型的 key）
   const [holderId, setHolderId] = useState(me.id);
   const [pic, setPic] = useState(photo || '');
   const [err, setErr] = useState('');
@@ -23,6 +25,7 @@ export default function BagSheet({ bag, photo, onClose }) {
 
   const setItem = (i, key) => (e) => setItems((arr) => arr.map((it, j) => (j === i ? { ...it, [key]: e.target.value } : it)));
   const removeItem = (i) => setItems((arr) => arr.filter((_, j) => j !== i));
+  const toggleRequired = (t) => setRequired((arr) => (arr.includes(t) ? arr.filter((x) => x !== t) : [...arr, t]));
 
   // 選完照片先開裁切視窗（比例同下面預覽的 4:3），讓人拖曳、縮放決定要哪一塊
   function pickPhoto(e) {
@@ -54,12 +57,14 @@ export default function BagSheet({ bag, photo, onClose }) {
     if (problem) return setErr(problem);
     setErr('');
     setSaving(true);
+    // 依固定順序存，不管勾選的先後
+    const requiredFor = BAG_EVENT_TYPES.filter((t) => required.includes(t));
     try {
       if (bag) {
         const changed = pic !== (photo || '');
-        await updateBag(bag.id, { name: n, items: list }, changed ? (pic || null) : undefined);
+        await updateBag(bag.id, { name: n, items: list, requiredFor }, changed ? (pic || null) : undefined);
       } else {
-        await addBag({ name: n, items: list, holderId, photo: pic || undefined });
+        await addBag({ name: n, items: list, requiredFor, holderId, photo: pic || undefined });
       }
       toast(bag ? '已儲存' : `已新增${n}`);
       onClose();
@@ -101,6 +106,18 @@ export default function BagSheet({ bag, photo, onClose }) {
             </div>
           ))}
           <button type="button" className="btn small ghost" onClick={() => setItems((arr) => [...arr, { name: '', qty: '1' }])}>＋ 新增品項</button>
+        </div>
+
+        <div className="field">
+          <label>必帶場合（選填，可複選）</label>
+          <div className="chips" role="group" aria-label="必帶場合">
+            {BAG_EVENT_TYPES.map((t) => (
+              <button key={t} type="button" aria-pressed={required.includes(t)} onClick={() => toggleRequired(t)}>
+                {BAG_TYPE_LABEL[t]}
+              </button>
+            ))}
+          </div>
+          <p className="hint">勾選的活動，活動視窗會提醒要帶這個袋子，並檢查保管人會不會到。</p>
         </div>
 
         {!bag && (

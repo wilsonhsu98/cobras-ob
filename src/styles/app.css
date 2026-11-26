@@ -336,6 +336,22 @@ details.past summary { cursor: pointer; font-weight: 700; color: var(--ink-2); p
 .names { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 14px; }
 .names span { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px; font-size: 15px; }
 .grp { font-weight: 700; font-size: 15px; color: var(--ink-2); }
+/* 活動視窗的「必帶球具」：框色看保管人的回覆（綠＝會到、黃＝會遲到、紅＝不會到或沒有保管人、灰虛線＝還沒回覆）。
+   不能只靠顏色（有人紅綠色盲、又常在陽光下看手機），所以每種狀態都有符號與文字。綠色只用在這裡 */
+.need { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 14px; }
+.need-card { border: 2px solid var(--line); background: var(--surface); border-radius: 12px; padding: 10px 12px; }
+.need-card.yes { border-color: var(--ok); background: var(--ok-soft); }
+.need-card.late { border-color: var(--maybe); background: var(--maybe-soft); }
+.need-card.no, .need-card.nobody { border-color: var(--danger); background: var(--danger-soft); }
+.need-card.none { border-style: dashed; }
+.need-name { font-weight: 900; font-size: 17px; }
+.need-name .chip.mine { background: var(--accent); color: var(--on-accent); margin: 0 0 0 8px; }
+.need-status { font-weight: 700; font-size: 15px; margin-top: 2px; color: var(--ink-2); }
+.need-card.yes .need-status { color: var(--ok); }
+.need-card.late .need-status { color: var(--maybe); }
+.need-card.no .need-status, .need-card.nobody .need-status { color: var(--danger); }
+.need-actions { display: flex; gap: 8px; margin-top: 10px; }
+.need-actions .btn { width: auto; flex: 1; }
 
 /* ── tab bar ── */
 .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); }

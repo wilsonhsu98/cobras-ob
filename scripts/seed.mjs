@@ -210,7 +210,7 @@ async function main() {
       const holderId = byNick.get(b.holder);
       if (!holderId) { console.warn(`  ! 找不到「${b.holder}」，略過球具袋「${b.name}」`); continue; }
       writer.set(db.doc(`bags/${b.id}`), {
-        name: b.name, items: b.items, holderId, updatedAt: FieldValue.serverTimestamp(),
+        name: b.name, items: b.items, requiredFor: b.requiredFor || [], holderId, updatedAt: FieldValue.serverTimestamp(),
       });
       if (EMULATOR) {
         const [emoji, c1, c2] = DEMO_BAG_PHOTOS[b.id] || ['🎒', '#57534e', '#292524'];
