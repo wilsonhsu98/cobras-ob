@@ -10,10 +10,19 @@ import { addDays, dateKey, parseISO, toISO } from './dates';
 // ── 出席 ──
 const attendanceRef = (eventId, playerId) => doc(db, COL.events, eventId, COL.attendance, playerId);
 
+const rsvpData = (eventId, playerId, rsvp) => ({ playerId, eventId, rsvp: rsvp ?? null, updatedAt: serverTimestamp() });
+
 export function setRsvp(eventId, playerId, rsvp) {
-  return setDoc(attendanceRef(eventId, playerId), {
-    playerId, eventId, rsvp: rsvp ?? null, updatedAt: serverTimestamp(),
-  }, { merge: true });
+  return setDoc(attendanceRef(eventId, playerId), rsvpData(eventId, playerId, rsvp), { merge: true });
+}
+
+// 同一天有好幾場時一次回覆（首頁的「全部會到」等）。用同一個 batch：全部成功或全部失敗，不會只回覆到一半
+export function setRsvpMany(eventIds, playerId, rsvp) {
+  const batch = writeBatch(db);
+  for (const eventId of eventIds) {
+    batch.set(attendanceRef(eventId, playerId), rsvpData(eventId, playerId, rsvp), { merge: true });
+  }
+  return batch.commit();
 }
 
 // ── 活動（管理者）──

@@ -26,6 +26,11 @@ export const EVENT_TYPE_LABEL = {
   practice: '練球', hardball: '硬式比賽', rubberball: '軟式比賽', softball: '壘球比賽', party: '聚會',
 };
 
+// 比賽（有對手、要集合暖身的活動）；練球與聚會不是
+export const GAME_TYPES = ['hardball', 'rubberball', 'softball'];
+// 比賽要提前多久集合（分鐘）。只有「當天那個場地的第一場」要提醒，見 lib/gather.js
+export const GATHER_MINUTES = 60;
+
 // 球具袋的「必帶場合」：哪幾種活動要帶這個袋子（聚會不用）。順序就是表單勾選鈕與顯示的順序
 export const BAG_EVENT_TYPES = ['practice', 'hardball', 'rubberball', 'softball'];
 export const BAG_TYPE_LABEL = { practice: '練球', hardball: '硬式', rubberball: '軟式', softball: '壘球' };
@@ -45,4 +50,11 @@ export const BATS_THROWS = ['右投右打', '右投左打', '左投左打', '左
 export const EXPERIENCE = ['完全新手', '重新開始', '國小打過', '高中棒球隊', '更高層級', '棒球多年', '壘球多年'];
 
 export const TEAM_NAME = 'CobrasOB';
+
+// 開賽至少要幾人：預設 9 人，壘球 10 人。活動視窗的「還差 N 人才夠開賽」用 minPlayers(event.type)
 export const MIN_PLAYERS = 9;
+export const MIN_PLAYERS_BY_TYPE = { softball: 10 };
+export const minPlayers = (type) => MIN_PLAYERS_BY_TYPE[type] ?? MIN_PLAYERS;
+
+// 要提醒「還缺投手、捕手」的活動類型：壘球不看這個，聚會更不用
+export const BATTERY_CHECK_TYPES = ['practice', 'hardball', 'rubberball'];

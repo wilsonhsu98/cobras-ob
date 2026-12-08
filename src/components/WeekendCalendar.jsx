@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { EVENT_TYPE_LABEL } from '../lib/constants';
 import { addDays, parseISO, toISO, todayISO } from '../lib/dates';
+import { useTeamData } from '../hooks/useTeamData';
 
 // 上下個月的箭頭用 SVG 畫，不用「‹」「›」文字符號：字形在字型裡的位置偏下，按鈕再怎麼置中看起來都偏低
 const Chevron = ({ d }) => (
@@ -28,6 +29,7 @@ function weekendRows(year, month, today) {
 }
 
 export default function WeekendCalendar({ events, onOpen }) {
+  const { gatherOf } = useTeamData();
   const today = todayISO();
   const [month, setMonth] = useState(() => {
     const t = parseISO(today);
@@ -50,11 +52,15 @@ export default function WeekendCalendar({ events, onOpen }) {
       <div className={cls}>
         <div className="cell-d num">{d.getDate()}</div>
         {list.length
-          ? list.map((e) => (
-            <button key={e.id} className={`cell-ev t-${e.type} ${e.status === 'rain' ? 'rain' : ''}`} onClick={() => onOpen(e.id)}>
-              {e.start} {EVENT_TYPE_LABEL[e.type]}
-            </button>
-          ))
+          ? list.map((e) => {
+            const gather = gatherOf(e); // 當天該場地的第一場比賽才有
+            return (
+              <button key={e.id} className={`cell-ev t-${e.type} ${e.status === 'rain' ? 'rain' : ''} ${gather ? 'has-gather' : ''}`} onClick={() => onOpen(e.id)}>
+                <span className="cell-t">{e.start} {EVENT_TYPE_LABEL[e.type]}</span>
+                {gather && <span className="cell-gather">{gather} 集合</span>}
+              </button>
+            );
+          })
           : <div className="cell-empty">沒有活動</div>}
       </div>
     );

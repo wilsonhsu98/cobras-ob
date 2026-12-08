@@ -84,6 +84,11 @@ h3.sec { font-size: 18px; font-weight: 700; margin: 26px 0 10px; }
 .board-when .num { font-size: 30px; color: var(--bulb); line-height: 1; text-shadow: 0 0 10px rgba(255,140,40,.4); }
 .board-title { font-size: 20px; font-weight: 700; margin-top: 6px; }
 .board-place { font-size: 15px; color: var(--board-dim); }
+/* 集合提醒（當天該場地的第一場比賽）：橘底整條亮起來，跟黑底計分板上的橘色數字呼應，一眼就看到 */
+.board-gather { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 8px 12px; border-radius: 10px; background: var(--bulb); color: #17110B; font-weight: 700; font-size: 17px; box-shadow: 0 0 14px rgba(255,140,40,.35); }
+.board-gather svg { flex: none; }
+.board-gather .num { font-size: 28px; line-height: 1; }
+.board-gather small { margin-left: auto; font-size: 14px; font-weight: 700; opacity: .75; }
 .board-cells { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 14px; border-top: 1px solid var(--board-edge); }
 .board-cells div { text-align: center; padding-top: 10px; }
 .board-cells div + div { border-left: 1px solid var(--board-edge); }
@@ -98,6 +103,15 @@ h3.sec { font-size: 18px; font-weight: 700; margin: 26px 0 10px; }
 .rsvp button[aria-pressed="true"][data-rsvp="yes"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .rsvp button[aria-pressed="true"][data-rsvp="late"] { background: var(--maybe-soft); border-color: var(--maybe); color: var(--maybe); }
 .rsvp button[aria-pressed="true"][data-rsvp="no"] { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+/* 同一天有好幾場（DayRsvp）：上面一排整天一起回覆，下面每場各一排。批次那排字稍小，「全部會遲到」才排得進窄螢幕 */
+.rsvp.all button { font-size: 16px; line-height: 1.2; padding: 6px 2px; }
+.rsvp.small button { min-height: 46px; font-size: 16px; }
+.day-ev { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.day-ev-head { display: flex; align-items: baseline; gap: 10px; width: 100%; padding: 2px 0 8px; background: none; border: 0; text-align: left; font-size: 16px; font-weight: 700; color: var(--ink); }
+.day-ev-head .num { flex: none; width: 54px; font-size: 24px; line-height: 1; color: var(--accent-text); } /* 固定寬度：10:45 和 11:45 字寬不同，標題才對得齊 */
+.day-ev-head .t { flex: 1; min-width: 0; line-height: 1.3; }
+.day-ev-head .t .chip { margin: 0 0 0 8px; }
+.day-ev-head .more { flex: none; font-size: 14px; font-weight: 500; color: var(--ink-2); }
 .link-btn { background: none; border: 0; color: var(--accent-text); font-weight: 700; padding: 12px 0 2px; font-size: 16px; text-decoration: underline; text-underline-offset: 3px; }
 
 /* ── segmented ── */
@@ -132,6 +146,7 @@ h3.sec { font-size: 18px; font-weight: 700; margin: 26px 0 10px; }
 .chip.t-hardball, .chip.t-rubberball, .chip.t-softball { background: var(--game-soft); color: var(--game); }
 .chip.t-party { background: var(--party-soft); color: var(--party); }
 .chip.rain { background: var(--danger-soft); color: var(--danger); }
+.chip.gather { background: var(--accent); color: var(--on-accent); } /* 集合時間：實心橘，比類型標籤醒目 */
 .pill { font-size: 13px; font-weight: 700; border-radius: 999px; padding: 3px 10px; white-space: nowrap; border: 1.5px solid var(--line); color: var(--ink-2); }
 .pill.yes { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .pill.late { background: var(--maybe-soft); border-color: var(--maybe); color: var(--maybe); }
@@ -156,6 +171,11 @@ details.past summary { cursor: pointer; font-weight: 700; color: var(--ink-2); p
 .cell-ev.t-hardball, .cell-ev.t-rubberball, .cell-ev.t-softball { background: var(--game-soft); }
 .cell-ev.t-party { background: var(--party-soft); }
 .cell-ev.rain { text-decoration: line-through; opacity: .7; }
+/* 集合時間：實心橘小標籤（跟清單的 .chip.gather 同一套語言）。同一行放得下就接在「09:00 壘球比賽」後面，
+   放不下才整顆換到下一行（flex-wrap，換行後不縮排）；沒有集合的格子高度不變 */
+.cell-ev.has-gather { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 3px; }
+.cell-ev .cell-t { white-space: nowrap; }
+.cell-ev .cell-gather { padding: 0 9px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 12.5px; line-height: 1.5; white-space: nowrap; }
 .cell-empty { font-size: 13px; color: var(--ink-2); }
 
 /* ── roster ── */
@@ -291,7 +311,7 @@ details.past summary { cursor: pointer; font-weight: 700; color: var(--ink-2); p
 
 /* ── sheet ── */
 .overlay { position: fixed; inset: 0; background: rgba(8,6,4,.6); z-index: 40; display: flex; align-items: flex-end; justify-content: center; }
-.sheet { background: var(--bg); width: 100%; max-width: 640px; max-height: 88vh; overflow-y: auto; border-radius: 20px 20px 0 0; padding: 16px 18px calc(24px + env(safe-area-inset-bottom, 0px)); animation: up .22s ease-out; }
+.sheet { background: var(--bg); width: 100%; max-width: 640px; max-height: 88vh; overflow-y: auto; overflow-x: hidden; border-radius: 20px 20px 0 0; padding: 16px 18px calc(24px + env(safe-area-inset-bottom, 0px)); animation: up .22s ease-out; }
 @keyframes up { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
 .sec-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 26px 0 10px; }
 .sec-row .sec { margin: 0; }
@@ -321,12 +341,25 @@ details.past summary { cursor: pointer; font-weight: 700; color: var(--ink-2); p
   .lineup .nick { font-size: 14px; }
 }
 .sheet-head { display: flex; justify-content: space-between; align-items: center; }
-.x { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); font-size: 20px; }
+.x, .nav-btn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); font-size: 20px; }
+/* 標題列右側：（切換場次的上一場／下一場）＋關閉。關閉鈕與箭頭拉開一點，免得手機上手指誤按 */
+.sheet-tools { display: flex; align-items: center; gap: 6px; }
+.sheet-tools .x { margin-left: 8px; }
+.nav-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0; color: var(--ink); }
+.nav-btn:disabled { opacity: .3; }
+/* 切換場次：內容從滑動的方向那一邊滑進來（往左滑＝下一場，從右邊進來） */
+.slide-next { animation: slide-next .22s ease-out; }
+.slide-prev { animation: slide-prev .22s ease-out; }
+@keyframes slide-next { from { transform: translateX(32px); opacity: .3; } to { transform: none; opacity: 1; } }
+@keyframes slide-prev { from { transform: translateX(-32px); opacity: .3; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .slide-next, .slide-prev { animation: none; } }
 .sheet h2 { font-size: 23px; margin: 8px 0 12px; }
 .kv { display: grid; grid-template-columns: 4.5em 1fr; gap: 6px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 0; }
 .kv.wide { grid-template-columns: 6.5em 1fr; }
 .kv dt { color: var(--ink-2); font-size: 15px; }
 .kv dd { margin: 0; font-weight: 500; }
+.kv dd.gather { font-weight: 700; color: var(--accent-text); }
+.kv dd.gather .num { font-size: 22px; line-height: 1; margin-right: 2px; }
 .kv dd.note { white-space: pre-wrap; overflow-wrap: anywhere; }
 .kv a { color: var(--accent-text); font-weight: 700; }
 .banner { background: var(--danger-soft); color: var(--danger); border-radius: 12px; padding: 10px 14px; font-weight: 700; margin-bottom: 12px; }

@@ -119,15 +119,16 @@ function EventStatusList() {
 }
 
 function AnnouncementCard() {
-  const { events, players, bags } = useTeamData();
+  const { events, players, bags, gatherOf } = useTeamData();
   const toast = useToast();
   const upcoming = events.filter((e) => !isPastEvent(e));
   const [eventId, setEventId] = useState('');
   const selected = upcoming.find((e) => e.id === eventId) || upcoming[0];
   const { data: attendance } = useEventAttendance(selected?.id);
+  const gather = selected ? gatherOf(selected) : null; // 字串，放進 deps 才不會因為 gatherOf 每次換成新函式而重算
   const generated = useMemo(
-    () => (selected ? buildAnnouncement(selected, attendance, players, liffUrl(), bags) : ''),
-    [selected, attendance, players, bags]
+    () => (selected ? buildAnnouncement(selected, attendance, players, liffUrl(), bags, gather) : ''),
+    [selected, attendance, players, bags, gather]
   );
   const [text, setText] = useState('');
   useEffect(() => { setText(generated); }, [generated]);

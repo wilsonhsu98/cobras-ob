@@ -31,12 +31,14 @@ export default function SchedulePage() {
   // 計分板：現在正在進行的這場；結束時間過了就換成之後最近的一場。
   // 同一天有好幾場時，不能只拿「今天最早的」，那場可能早就打完了
   const next = upcoming.find((e) => !hasEnded(e));
+  // 計分板那天還沒結束的所有場次（含 next 本身）。同一天有兩場以上時，回覆區改成可以整天一起回覆；只有一場就維持原樣
+  const dayEvents = next ? upcoming.filter((e) => e.date === next.date && !hasEnded(e)) : [];
 
   let lastMonth = '';
   return (
     <>
       {next
-        ? <Scoreboard event={next} onOpen={setOpenId} />
+        ? <Scoreboard event={next} dayEvents={dayEvents} onOpen={setOpenId} />
         : <div className="notice">目前沒有安排活動。管理者可以到「管理」新增。</div>}
 
       <div className="seg" style={{ '--n': 2, '--i': view === 'list' ? 0 : 1 }} role="group" aria-label="顯示方式">
@@ -70,7 +72,7 @@ export default function SchedulePage() {
         <WeekendCalendar events={events} onOpen={setOpenId} />
       )}
 
-      {openId && <EventSheet eventId={openId} onClose={() => setOpenId(null)} />}
+      {openId && <EventSheet eventId={openId} onClose={() => setOpenId(null)} onNavigate={setOpenId} />}
     </>
   );
 }

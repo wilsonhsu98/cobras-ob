@@ -1,13 +1,17 @@
 import { EVENT_TYPE_LABEL } from '../lib/constants';
 import { dowLabel, md } from '../lib/dates';
+import { GATHER_LEAD } from '../lib/gather';
 import { countRsvp } from '../lib/stats';
 import { useEventAttendance } from '../hooks/useEventAttendance';
 import { useTeamData } from '../hooks/useTeamData';
+import DayRsvp from './DayRsvp';
 import EventTitle from './EventTitle';
 import RsvpButtons from './RsvpButtons';
 
-export default function Scoreboard({ event, onOpen }) {
-  const { players, me, myAttendance } = useTeamData();
+// dayEvents：event 那天還沒結束的所有場次（含 event 自己）。兩場以上時回覆區改成整天一起回覆（DayRsvp）
+export default function Scoreboard({ event, dayEvents = [event], onOpen }) {
+  const { players, me, myAttendance, gatherOf } = useTeamData();
+  const gather = gatherOf(event); // 當天該場地的第一場比賽才有；練球、後面的場次是 null
   const { data: attendance, loading, fromCache, error } = useEventAttendance(event.id);
   const c = countRsvp(attendance, players.length);
   const rain = event.status === 'rain';
@@ -29,6 +33,14 @@ export default function Scoreboard({ event, onOpen }) {
         </div>
         <div className="board-title"><EventTitle event={event} /></div>
         <div className="board-place">{event.place}</div>
+        {gather && (
+          <div className="board-gather">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+            <span className="num">{gather}</span>
+            <span>集合</span>
+            <small>開賽前 {GATHER_LEAD}</small>
+          </div>
+        )}
         <div className="board-cells">
           <div><span className="num">{n(c.yes)}</span><span>會到</span></div>
           <div><span className="num">{n(c.late)}</span><span>會遲到</span></div>
@@ -36,7 +48,8 @@ export default function Scoreboard({ event, onOpen }) {
           <div><span className="num">{n(c.none)}</span><span>未回覆</span></div>
         </div>
       </button>
-      {me && (
+      {me && dayEvents.length > 1 && <DayRsvp events={dayEvents} me={me} myAttendance={myAttendance} onOpen={onOpen} />}
+      {me && dayEvents.length <= 1 && (
         <div className="my-rsvp">
           <div className="my-rsvp-q">{me.nick}，你這次會到嗎？</div>
           <RsvpButtons eventId={event.id} playerId={me.id} current={myAttendance.get(event.id)?.rsvp} disabled={rain} />
