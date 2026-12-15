@@ -16,7 +16,6 @@ import DrawPoolSheet from '../components/DrawPoolSheet';
 import DrawScreen from '../components/DrawScreen';
 import DrawSheet from '../components/DrawSheet';
 import DrawStage from '../components/DrawStage';
-import NetTools from '../components/NetTools';
 import RowMenu from '../components/RowMenu';
 
 const ACTION_TIMEOUT = 10000; // 按下去超過這麼久沒有回應，就放開按鈕並提示（網路很差時請求可能一直卡著）
@@ -79,7 +78,6 @@ export default function DrawPage() {
             <button className="btn small ghost" onClick={() => location.reload()}>重新整理</button>
           </div>
         )}
-        {waitedLong && <NetTools />}
       </>
     );
   }
@@ -108,7 +106,6 @@ export default function DrawPage() {
       {screen && <DrawScreen draw={draw} onClose={() => setScreen(false)} />}
       {admin && <DrawControls draw={draw} onApplied={setMine} />}
       <WinnerList draw={draw} admin={admin} onApplied={setMine} />
-      <NetTools />
     </>
   );
 }

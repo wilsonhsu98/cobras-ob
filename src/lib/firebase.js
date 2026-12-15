@@ -5,8 +5,6 @@ import {
   persistentLocalCache, persistentMultipleTabManager,
 } from 'firebase/firestore';
 
-import { longPollingOn } from './netmode';
-
 const env = import.meta.env;
 
 export const USE_EMULATOR = env.VITE_USE_EMULATOR === 'true';
@@ -30,8 +28,10 @@ function createDb() {
   try {
     return initializeFirestore(app, {
       localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
-      // 相容模式（使用者在抽獎頁自己開，見 netmode.js）：強制長輪詢。SDK 會自動關掉預設的「自動偵測」，兩個不會衝突
-      ...(longPollingOn() ? { experimentalForceLongPolling: true } : {}),
+      // 一律用長輪詢（一般的 HTTP 請求），不用串流連線：公司或餐廳的 Wi-Fi 常有代理／防火牆把串流連線緩衝住，
+      // 手機的畫面就晚很久才更新（尾牙抽獎曾實機遇到）。長輪詢每個請求都會結束，比較不受影響；
+      // 代價是請求變多、速度稍慢（Firestore 讀取額度是按文件數算，不受影響）。SDK 會自動關掉預設的「自動偵測」，兩個不會衝突
+      experimentalForceLongPolling: true,
     });
   } catch {
     return getFirestore(app);
