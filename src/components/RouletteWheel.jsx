@@ -42,10 +42,10 @@ const WheelFace = memo(function WheelFace({ pockets, hit }) {
   const n = pockets.length;
   const fs = n === 1 ? 17 : n <= 16 ? 10 : n <= 24 ? 8.6 : 7.2;
   const labels = n <= 36;
-  const pocket = (p, i) => <path key={`k${i}`} d={slicePath(i, n)} fillRule="evenodd" className={`pk c${colorOf(i, n)}${hit === i ? ' hit' : ''}`} />;
+  const pocket = (p, i) => <path key={`p${i}`} d={slicePath(i, n)} fillRule="evenodd" className={`pk c${colorOf(i, n)}${hit === i ? ' hit' : ''}`} />;
   const label = (p, i) => (
     <text
-      key={`k${i}`}
+      key={`l${i}`}
       x={C}
       y={C - R_LABEL}
       transform={`rotate(${((i + 0.5) * 360) / n} ${C} ${C}) rotate(-90 ${C} ${C - R_LABEL})`}

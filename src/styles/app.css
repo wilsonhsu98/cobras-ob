@@ -434,14 +434,16 @@ details.past summary { cursor: pointer; font-weight: 700; color: var(--ink-2); p
 .draw-prize b { font-size: 24px; color: var(--board-ink); }
 .draw-prize small { font-size: 22px; color: var(--bulb); }
 .draw-main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 10px 0; }
-.draw-info { display: grid; place-items: center; min-height: 84px; width: 100%; }
-.draw-name { font-size: clamp(40px, 12.5vw, 60px); font-weight: 900; line-height: 1.05; color: var(--bulb); text-shadow: 0 0 18px rgba(255,140,40,.55); overflow-wrap: anywhere; }
-.draw-name small { display: block; font-size: .3em; line-height: 1.2; color: var(--board-dim); text-shadow: none; }
+.draw-info { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; min-height: 84px; width: 100%; } /* minmax(0,…)：名字再長，欄寬也不能被撐大，FitText 才量得出放不下 */
+/* 名字不折行，放不下就由 FitText 縮小字（折行會把 Peter 拆成 Pete／r） */
+.draw-name { font-size: clamp(40px, 12.5vw, 60px); font-weight: 900; line-height: 1.05; color: var(--bulb); text-shadow: 0 0 18px rgba(255,140,40,.55); white-space: nowrap; }
+.draw-spin { width: 100%; }
+.draw-spin .num { display: block; font-size: clamp(12px, 3.75vw, 18px); line-height: 1.2; color: var(--board-dim); }
 .draw-name.idle { opacity: .35; }
 .draw-wait { font-size: 30px; font-weight: 900; color: var(--board-dim); }
-.draw-win { display: flex; align-items: center; justify-content: center; gap: 14px; text-align: left; animation: draw-pop .5s cubic-bezier(.2, 1.4, .4, 1); }
+.draw-win { display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; text-align: left; animation: draw-pop .5s cubic-bezier(.2, 1.4, .4, 1); }
 .draw-win .avatar { flex: none; }
-.draw-win > div { min-width: 0; }
+.draw-who { min-width: 0; } /* 寬度 = 名字的寬度，放不下時被頭像擠窄，FitText 才量得出要縮多少 */
 .draw-win .avatar { position: static; border: 3px solid var(--bulb); box-shadow: 0 0 18px rgba(255,140,40,.5); }
 .draw-sub { font-size: 18px; color: var(--board-dim); }
 .draw-sub .num { font-size: 22px; color: var(--bulb); }
@@ -518,6 +520,8 @@ a.btn { text-decoration: none; } /* 用 <Link> 當按鈕時不要有底線 */
 .draw-stage.big .wheel { width: min(92%, 46dvh); }
 .draw-stage.big .draw-info { min-height: clamp(110px, 16vmin, 220px); }
 .draw-stage.big .draw-win { flex-direction: column; gap: 1.5vmin; text-align: center; }
+.draw-stage.big .draw-who { max-width: 100%; }
+.draw-stage.big .draw-spin .num { font-size: clamp(17px, 4.5vmin, 60px); }
 /* 橫的螢幕（投影機、電視）：輪盤在左、名字在右 */
 @media (orientation: landscape) {
   .draw-stage.big .draw-main { flex-direction: row; gap: 5vmin; }

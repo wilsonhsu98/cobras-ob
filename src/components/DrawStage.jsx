@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DRAW_PHASE } from '../lib/constants';
 import { currentPrize, eligibleIds, stageWinner, validWinners } from '../lib/draw';
 import Avatar from './Avatar';
+import FitText from './FitText';
 import { spreadPockets, winnerPocket } from '../lib/roulette';
 import RouletteWheel from './RouletteWheel';
 
@@ -86,20 +87,26 @@ export default function DrawStage({ draw, playerMap, big = false, onSettled }) {
     info = <div className="draw-name idle">？</div>;
     status = '得主已經不在名單裡了';
   } else if (done) {
+    const showReal = Boolean(won.name) && won.name !== won.nick; // 沒有綽號時綽號就是全名，不要寫兩次
     info = (
       <div className="draw-win" key={winner.id}>
         <Avatar player={won} size={big ? 112 : 64} />
-        <div className="draw-name hit">{won.nick}</div>
-        <div className="draw-sub">{won.name}{won.number != null && <span className="num">　#{won.number}</span>}</div>
+        <div className="draw-who">
+          <FitText className="draw-name hit" text={won.nick} />
+          <div className="draw-sub">
+            {showReal && won.name}
+            {won.number != null && <span className="num">{showReal ? '\u3000' : ''}#{won.number}</span>}
+          </div>
+        </div>
       </div>
     );
     status = `恭喜 ${won.nick} 抽中 ${prize ? prize.name : ''}`;
   } else if (spinning || revealKey) {
     // 轉動與減速中：顯示球現在在誰那格（每支手機各自算，不同步）。沒有背號時也佔一行，名字跳動時整個舞台才不會上下抖
     info = (
-      <div className="draw-name spin">
-        {aim ? aim.nick : '…'}
-        <small className="num">{aim?.number != null ? `#${aim.number}` : ' '}</small>
+      <div className="draw-spin">
+        <FitText className="draw-name spin" text={aim ? aim.nick : '…'} />
+        <small className="num">{aim?.number != null ? `#${aim.number}` : '\u00a0'}</small>
       </div>
     );
     status = spinning ? '抽獎中…' : '輪盤慢下來了…';
