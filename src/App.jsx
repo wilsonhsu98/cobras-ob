@@ -11,6 +11,7 @@ import SchedulePage from './pages/SchedulePage';
 import RosterPage from './pages/RosterPage';
 import GearPage from './pages/GearPage';
 import AdminPage from './pages/AdminPage';
+import DrawPage from './pages/DrawPage';
 import BindPage from './pages/BindPage';
 
 export default function App() {
@@ -64,6 +65,7 @@ function Shell() {
           <Route path="/roster" element={<RosterPage />} />
           <Route path="/gear" element={<GearPage />} />
           <Route path="/admin" element={<AdminPage />} />
+          <Route path="/draw" element={<DrawPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

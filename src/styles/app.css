@@ -410,3 +410,78 @@ details.past summary { cursor: pointer; font-weight: 700; color: var(--ink-2); p
 .board-main { min-width: 0; }
 .board-main .digits { min-width: 0; }
 .board-logo { width: clamp(52px, 15vw, 76px); }
+
+/* ── 尾牙抽獎（/draw）── */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* 即時同步的狀態：除了顏色還有符號與文字（● 同步中／○ 連線中斷），不能只靠顏色 */
+.sync-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -6px 0 10px; }
+.sync-row .btn.small { min-height: 36px; flex: none; }
+.sync { font-size: 14px; font-weight: 700; color: var(--ok); }
+.sync.off { color: var(--danger); }
+
+/* 首頁的入口：實心橘條，跟計分板的集合提醒同一套語言；左邊的小圓點一閃一閃 */
+.draw-banner { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 12px 14px; border-radius: 16px; background: var(--accent); color: var(--on-accent); text-decoration: none; box-shadow: 0 0 14px rgba(255,140,40,.35); }
+.draw-banner .t { flex: 1; min-width: 0; display: grid; line-height: 1.3; }
+.draw-banner b { font-size: 18px; }
+.draw-banner small { font-size: 14px; font-weight: 700; opacity: .8; }
+.draw-banner .lamp-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--on-accent); animation: lamp-pulse 1.2s ease-in-out infinite; }
+@keyframes lamp-pulse { 50% { transform: scale(1.5); opacity: .4; } }
+
+/* 舞台：黑底橘字的計分板風格。名字用 clamp 隨螢幕縮放；.big 是投影用的大版 */
+.draw-stage { position: relative; overflow: hidden; display: flex; flex-direction: column; min-height: 330px; padding: 16px 18px 18px; text-align: center; background: var(--board); color: var(--board-ink); border: 3px solid var(--board-edge); border-radius: 16px;
+  background-image: radial-gradient(rgba(255,255,255,.055) 1px, transparent 1.6px); background-size: 7px 7px; }
+.draw-prize { display: flex; align-items: baseline; justify-content: center; gap: 10px; flex-wrap: wrap; font-size: 15px; color: var(--board-dim); }
+.draw-prize b { font-size: 24px; color: var(--board-ink); }
+.draw-prize small { font-size: 22px; color: var(--bulb); }
+.draw-main { flex: 1; display: grid; place-items: center; min-height: 190px; padding: 10px 0; }
+.draw-name { font-size: clamp(52px, 17vw, 96px); font-weight: 900; line-height: 1.05; color: var(--bulb); text-shadow: 0 0 18px rgba(255,140,40,.55); overflow-wrap: anywhere; }
+.draw-name small { display: block; font-size: .3em; line-height: 1.2; color: var(--board-dim); text-shadow: none; }
+.draw-name.idle { opacity: .35; }
+.draw-wait { font-size: 30px; font-weight: 900; color: var(--board-dim); }
+.draw-win { display: grid; justify-items: center; gap: 8px; animation: draw-pop .5s cubic-bezier(.2, 1.4, .4, 1); }
+.draw-win .avatar { position: static; border: 3px solid var(--bulb); box-shadow: 0 0 18px rgba(255,140,40,.5); }
+.draw-sub { font-size: 18px; color: var(--board-dim); }
+.draw-sub .num { font-size: 22px; color: var(--bulb); }
+.draw-status { min-height: 1.5em; font-size: 16px; font-weight: 700; color: var(--board-dim); }
+.draw-stage.is-spinning .draw-status { color: var(--bulb); }
+@keyframes draw-pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+/* 彩帶：揭曉時從上面落下，純 CSS */
+.confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.confetti i { position: absolute; top: -8%; border-radius: 2px; opacity: 0; animation: confetti-fall ease-in forwards; }
+@keyframes confetti-fall { 0% { transform: translateY(0) rotate(0); opacity: 1; } 85% { opacity: 1; } 100% { transform: translateY(var(--fall, 440px)) rotate(var(--rot)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .confetti { display: none; } .draw-win { animation: none; } .draw-banner .lamp-dot { animation: none; } }
+
+/* 主持人的控制區與得獎名單 */
+a.btn { text-decoration: none; } /* 用 <Link> 當按鈕時不要有底線 */
+.draw-ctl { margin-top: 12px; }
+.draw-go { min-height: 64px; font-size: 22px; }
+.chips button.done { opacity: .5; }
+.who { flex: 1; min-width: 0; display: grid; line-height: 1.3; }
+.who small { font-size: 13px; color: var(--ink-2); }
+.win-group + .win-group { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.win-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; font-size: 17px; }
+.win-head .num { font-size: 20px; color: var(--accent-text); }
+.win-none { margin: 2px 0 0; }
+.win-row { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+.win-row .avatar, .pool-row .avatar { position: static; border: 0; flex: none; }
+.avatar-gap { flex: none; width: 36px; height: 36px; }
+/* 現場名單：每列整列都能點（打勾的是左邊的方框，但手指點到名字也要算） */
+.pool-row { display: flex; align-items: center; gap: 12px; min-height: 54px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.pool-row:last-child { border-bottom: 0; }
+.pool-row input { flex: none; width: 22px; height: 22px; accent-color: var(--accent); }
+.pool-row .chip { flex: none; margin: 0; }
+
+/* 大螢幕模式：全螢幕黑底，舞台撐滿、字用 vmin 放大（橫的螢幕與直的手機都放得下） */
+.sheet.draw-screen { --pad: 20px; background: var(--board); color: var(--board-ink); }
+.sheet.draw-screen .sheet-head { background: var(--board); border-bottom-color: var(--board-edge); }
+.sheet.draw-screen .full-title small { color: var(--board-dim); }
+.sheet.draw-screen .x { background: transparent; color: var(--board-ink); border-color: var(--board-edge); }
+.draw-stage.big { --fall: 105vh; min-height: calc(100dvh - 110px); margin-top: 16px; padding: 28px 28px 32px; border-width: 4px; }
+.draw-stage.big .draw-prize { font-size: clamp(18px, 3vmin, 30px); gap: 16px; }
+.draw-stage.big .draw-prize b { font-size: clamp(32px, 7vmin, 72px); }
+.draw-stage.big .draw-prize small { font-size: clamp(28px, 6vmin, 60px); }
+.draw-stage.big .draw-name { font-size: clamp(72px, 22vmin, 260px); }
+.draw-stage.big .draw-wait { font-size: clamp(40px, 9vmin, 100px); }
+.draw-stage.big .draw-sub { font-size: clamp(22px, 4vmin, 44px); }
+.draw-stage.big .draw-sub .num { font-size: clamp(28px, 5vmin, 56px); }
+.draw-stage.big .draw-status { font-size: clamp(18px, 3vmin, 32px); }

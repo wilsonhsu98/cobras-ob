@@ -51,6 +51,8 @@ bags/{bagId}                  name, items[{name,qty}], requiredFor[]（必帶場
 bagPhotos/{bagId}             dataUrl, updatedAt   （球具照片，文件 ID 同 bagId；另放一個集合，只有球具頁與管理頁訂閱）
 playerPhotos/{playerId}       dataUrl, updatedAt   （球員自己上傳的頭像，文件 ID 同 playerId；160px 方形 JPEG，約 5～10KB）
 handoffs/{handoffId}          bagId, bagName, fromId, toId, byId, missing, createdAt   （保管紀錄，建立後不可改）
+draws/{drawId}                title, oncePerPerson, open, prizes[{id,name,qty}], pool[playerId], phase(idle|spinning|revealed),
+                              prizeId, winnerEntryId, winners[{id,prizeId,playerId,at,byId,voided?}]   （尾牙抽獎，一場一份文件）
 lineBindings/{lineUserId}     playerId, lineName, boundAt   （只有 Function 寫入，管理者可讀、可刪）
 ```
 
@@ -76,6 +78,7 @@ lineBindings/{lineUserId}     playerId, lineName, boundAt   （只有 Function �
 - 球員也可以在「編輯我的球員卡」自己上傳頭像（`playerPhotos`，只有本人能寫、`dataUrl` 不超過 8 萬字元；本人或管理者能刪）。Avatar 的優先順序：自己上傳的 → LINE 頭像 → 姓氏，其中一個載入失敗就換下一個。LINE 沒有開放 API 讓第三方改使用者的 LINE 頭像，所以**無法把自訂頭像同步回 LINE**；「改回用 LINE 頭像」鈕做的是刪掉自己上傳的那張，並呼叫一次 `exchange({ silent: true })` 讓 `line-auth` 把最新的 LINE 頭像寫回。`playerPhotos` 由 `TeamDataProvider` 訂閱一次（全隊約 30 張、各約 10KB），**不算進 loading／error**（頭像只是裝飾）。解除綁定、刪除球員時要一併刪掉 `playerPhotos`，免得換人綁同一個位子時還看到前一個人的照片。
 - 球具保管一步完成、沒有輪值：任何成員都能接手（只能把 `holderId` 改成自己，不需原保管人同意）；指定別人保管只有管理者。每次換手寫一筆 `handoffs`（`byId` 不等於 `toId` 代表是管理者指定）。
 - 球具新增、編輯（名稱、品項、必帶場合、照片）、刪除只有管理者，在「管理」頁的「球具管理」。`bagPhotos` 成員可讀、管理者可寫，rules 限制只有 `dataUrl`、`updatedAt` 兩個欄位且 `dataUrl` 不超過 40 萬字元。刪除球具時 `handoffs` 保留（上面記有當時的球具名稱）。
+- 尾牙抽獎 `draws`：成員可讀、只有管理者可寫（開抽、揭曉都在管理者的瀏覽器裡執行）。驗證 rules 時要直接對 Firestore 寫入（`setDoc`／`updateDoc`），不能只呼叫 `actions.js`：那裡的交易會先用自己的檢查擋掉（例如「已經抽完了」），根本沒送出寫入，看起來像被 rules 擋住其實不是。
 - 改 rules 時請在 Emulator 實際操作驗證。
 
 ## 設計規範
@@ -106,6 +109,13 @@ lineBindings/{lineUserId}     playerId, lineName, boundAt   （只有 Function �
 - **比賽要提醒「提前 1 小時集合」，但只有「當天、同一個場地的第一場比賽」**：後面的場次人早就在球場了（聯賽常常一個場地連打兩場），練球與聚會不提醒。判斷在 `src/lib/gather.js` 的 `gatherTime`，**不存任何欄位、從活動資料算出來**（時間是開賽前 `GATHER_MINUTES`＝60 分鐘，常數在 `constants.js`；比賽類型是 `GAME_TYPES`）；元件從 `useTeamData().gatherOf(event)` 取，回傳 `'09:45'` 或 `null`。細節：場地比對去掉前後空白與結尾的場號（聯賽寫成「重新-A」「重新-B」，算同一個球場）；雨天取消的場次不算（第一場取消、第二場照打，第二場就變第一場）；同一天不同場地各自的第一場都提醒；只有單場比賽也算第一場、要提醒；同場地當天若有練球排在比賽前面，練球不算，比賽仍是第一場比賽（沒有特別處理）；沒有「兩場間隔太久就不算同一批人」的判斷。顯示在六個地方：首頁計分板的橘底整條（`.board-gather`，「（時鐘圖示）09:45 集合　開賽前 1 小時」，黑底上最醒目）、賽程清單每列的實心橘標籤（`.chip.gather`「09:45 集合」）、週末月曆活動格裡的實心橘小標籤（`.cell-gather`，跟清單標籤同一套語言；`.cell-ev.has-gather` 用 `flex-wrap`：**同一行放得下就接在「09:00 硬式比賽」後面，放不下才整顆換到下一行**，沒有集合的格子高度不變。實測要格子約 200px 以上才放得下（視窗約 480px 起），所以手機直立（375～430px）一定會換行、平板與桌機同一行；不用 `:has()`，舊的 LINE 內建瀏覽器可能不支援）、同一天多場回覆卡的那一場標題旁、活動視窗「時間」下一列「集合」、LINE 公告文字（`announcement.js` 的 `buildAnnouncement` 最後一個參數 `gather`，在 📅 日期時間下一行寫「⏰ 09:45 集合（開賽前 1 小時）」，管理頁 `AnnouncementCard` 用 `gatherOf` 算好傳進去）；已結束的活動不顯示。
 - 活動視窗（即將舉行、沒有雨天取消的活動）有「加到手機行事曆」：Google 行事曆連結與 .ics 下載（`src/lib/calendar.js`）。**單場、純前端、存進去是一份複本**，之後活動改時間或雨天取消不會同步，視窗裡有寫提示；已結束或雨天取消的活動不顯示。時間轉成 UTC 字串（台北固定 UTC+8），.ics 的 UID 是 `{eventId}@cobras-ob`，同一場重複匯入不會重複。在 LINE 內建瀏覽器裡 Google 連結用 `openExternal`（`liff.openWindow` 開系統瀏覽器）；.ics 是 blob 下載，**LINE iOS 內建瀏覽器可能下載不了，需用實機測**，不行的話改走 Netlify Function 提供 .ics 網址（用查詢參數帶活動資料就不必驗證）。「訂閱整隊行事曆」（Function 輸出 ICS、網址帶祕密 token）還沒做，Google 重新抓訂閱的頻率是幾小時到一天，雨天取消不會即時。
 
+- **尾牙抽獎**（`/draw`，管理頁第五組「抽獎」設定，`draws` 集合，規則在 `src/lib/draw.js`、動作在 `actions.js` 的「尾牙抽獎」區）。**大家的手機同步**靠 Firestore `onSnapshot` 看同一份文件，不用新服務。**每一輪只寫兩次，不靠時間戳記對齊**：主持人按「開抽」→ `phase: 'spinning'`（這時文件裡還沒有得主，沒有劇透，各手機在本機自己播名字跳動的動畫，動畫不跨手機同步）；按「停」→ 在 transaction 裡才抽出得主、寫入 `winners`、`phase: 'revealed'`，所有手機同時停在同一個人（約差一兩秒，看網路）。同步的是結果，不是動畫逐格。開抽、停、換獎項、作廢、取消都用 transaction 讀最新文件再寫（兩位管理者同時按只會有一個成功，已在 Emulator 驗證）。**亂數在管理者的瀏覽器裡跑**（`crypto.getRandomValues`，避開取餘數的偏差；200 次抽樣的分佈檢定正常）：伺服器端抽要 Cloud Functions（Blaze 付費），不用；每個得主都留有紀錄（誰抽的、何時），對隊內的尾牙夠了。
+  - **流程與規則**：獎項有數量，數量大於 1 一位一位抽；「一人限中一次」預設開（`oncePerPerson`）。**現場名單 `pool`**：建立時預設從尾牙（聚會）活動回覆「會到」「會遲到」的人帶入（不做當日簽到，見上，所以人到沒到靠開抽前在「編輯現場名單」勾掉沒來的人，抽獎頁上也能直接開）；沒有聚會活動就用全部球員。得主不在場 →「作廢重抽」：該筆標 `voided`（留著當紀錄、不算數）並把他**移出現場名單**，獎項回到可再抽；要加回去到名單視窗勾。獎項有自己的 `id`，改名不影響已抽的紀錄；有得主的獎項不能刪、數量不能少於已抽的。「停」鈕在開抽後 1.5 秒內不能按（同一個位置從「開抽」變成「停」，手滑連按會直接停掉）；卡住時有「取消這一輪」。可以建很多份抽獎（一年一份），**最新建立的那份就是目前的抽獎**，只有它會出現在 `/draw` 與首頁。
+  - **進入點**：管理者在抽獎頁按「開始抽獎」（`open: true`）後，首頁最上面出現橘色的「抽獎進行中」入口（`DrawBanner`，抽獎中會寫「正在抽『iPad』」），「結束抽獎」就消失；`/draw` 在沒開放時仍可看得獎名單。大螢幕模式（`DrawScreen`，抽獎頁的「大螢幕」鈕，任何人都能開）是全螢幕只放舞台、字用 vmin 放大，接投影機用；`Sheet` 為此多了 `className` 屬性。
+  - **`fromCache` 與斷線**（沿用計分板的教訓）：抽獎頁要伺服器確認過至少一次才顯示內容（`DrawPage` 的 `synced`），之前只顯示「同步中…」，超過 8 秒補一行「網路好像不太穩」與重新整理鈕，不然會先看到快取裡上一輪的舊結果。確認過之後若斷線，**保留最後的畫面**、標題下的徽章改成「○ 連線中斷，畫面可能不是最新的」（符號加文字，不只靠顏色），恢復連線後自動補上（已用 `disableNetwork`／`enableNetwork` 驗證）。首頁入口同樣要等 `fromCache` 變 false 才顯示。
+  - **`draws` 在 `TeamDataProvider` 的邊界補預設值**（`prizes`／`pool`／`winners` 缺的補空陣列）：被 rules 拒絕的寫入在退回前會先以本機暫存文件出現（沒有 `prizes`），曾讓整個 app 白屏；這個 app 沒有 error boundary，外來資料要在邊界先整理好。
+  - **還沒確認**：LINE 內建瀏覽器實機上的同步速度（見上面 Firestore 快取那段，實機曾約 15 秒才拿到伺服器資料、根因未查出；餐廳裡 30 支手機同時連更要小心）。**正式使用前要拿 LINE 在實機演練一次**，現場請用大螢幕或主持人的畫面當主畫面，手機同步當加分、不要當唯一依靠。**改了 `firestore.rules` 要分別部署到兩個專案才有效**（`firebase deploy --only firestore --project cobras-ob-dev`／`cobras-ob-prod`），沒部署的專案上抽獎頁讀不到資料。沒做：加權抽獎（出席越多越容易中）、動畫逐格同步、推播。Emulator 的 seed 會建一場尾牙聚餐與一份含 4 個獎項的抽獎（`d001`）供測試。
+
 ## 開發指令
 
 ```bash
@@ -120,5 +130,5 @@ npm run build       # 正式建置
 1. 上線：LINE channel 切成 Published、在管理頁建立真實活動與球具、在群組公告連結與邀請碼
 2. Netlify branch deploy 接 dev 專案，並建立測試用 LIFF（endpoint 填 branch 網址），讓新功能可以在雲端用真的 LINE 測試
 3. 分享到 LINE 改用 Flex Message 卡片（隊徽 + 回覆出席按鈕）
-4. 尾牙功能：年度出席統計頁、獎項名單
+4. 尾牙功能：抽獎已做（見產品原則）；還沒做：年度出席統計頁、全勤等獎項名單
 5. 比賽紀錄（比數、MVP）、照片連結

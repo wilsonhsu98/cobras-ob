@@ -15,18 +15,20 @@ import { useAllAttended, useEventAttendance } from '../hooks/useEventAttendance'
 import { useTeamData } from '../hooks/useTeamData';
 import { useToast } from '../hooks/useToast';
 import BagSheet from '../components/BagSheet';
+import DrawAdmin from '../components/DrawAdmin';
 import EventCreateSheet from '../components/EventCreateSheet';
 import EventEditSheet from '../components/EventEditSheet';
 import PlayerAddSheet from '../components/PlayerAddSheet';
 import RowMenu from '../components/RowMenu';
 import SearchBox from '../components/SearchBox';
 
-// 管理頁分成四組、一次只顯示一組，不然一整串太長。最常用的（活動、公告）放第一組
+// 管理頁分成五組、一次只顯示一組，不然一整串太長。最常用的（活動、公告）放第一組，季節性的（尾牙抽獎）放最後
 const TABS = [
   { key: 'events', label: '活動' },
   { key: 'gear', label: '球具' },
   { key: 'players', label: '球員' },
   { key: 'rank', label: '排行' },
+  { key: 'draw', label: '抽獎' },
 ];
 const TAB_KEY = 'cobras:admin-tab';
 
@@ -62,6 +64,7 @@ export default function AdminPage() {
       {tab === 'gear' && <BagAdmin />}
       {tab === 'players' && <PlayerAdmin />}
       {tab === 'rank' && <AttendanceRanking />}
+      {tab === 'draw' && <DrawAdmin />}
     </>
   );
 }

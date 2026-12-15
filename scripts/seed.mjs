@@ -160,6 +160,11 @@ function sampleEvents() {
     }
     list.push(practice(sun));
   }
+  // 尾牙：測試尾牙抽獎「名單從聚會活動的回覆帶入」
+  list.push({
+    date: toISO(addDays(nextSun, 20)), start: '18:00', end: '21:00', type: 'party', title: '尾牙聚餐',
+    place: '海味海鮮餐廳', opponent: '', jersey: '隨意穿',
+  });
   return list.map((e) => ({ ...e, dateKey: dateKey(e.date), status: 'on', seriesId: null }));
 }
 
@@ -254,6 +259,22 @@ async function main() {
       }
     });
     console.log(`✓ 活動 ${events.length} 場、出席紀錄 ${attendanceCount} 筆`);
+  }
+
+  // Emulator 限定：先建好一份尾牙抽獎（名單是全部球員），開發時可以直接到抽獎頁測試
+  if (EMULATOR) {
+    const prizes = [
+      { id: 'pz1', name: 'iPad', qty: 1 },
+      { id: 'pz2', name: '體育用品券 1000 元', qty: 3 },
+      { id: 'pz3', name: '棒球手套', qty: 2 },
+      { id: 'pz4', name: '安慰獎', qty: 5 },
+    ];
+    writer.set(db.doc('draws/d001'), {
+      title: `${todayISO().slice(0, 4)} 尾牙抽獎`, prizes, pool: players.map((p) => p.id), oncePerPerson: true,
+      open: false, phase: 'idle', prizeId: null, winnerEntryId: null, winners: [],
+      createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
+    });
+    console.log(`✓ 尾牙抽獎 1 份（獎項 ${prizes.length} 項）`);
   }
 
   await writer.close();

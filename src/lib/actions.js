@@ -4,8 +4,9 @@ import {
   setDoc, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 import { db } from './firebase';
-import { COL } from './constants';
+import { ATTEND_RSVPS, COL, DRAW_PHASE } from './constants';
 import { addDays, dateKey, parseISO, toISO } from './dates';
+import { currentPrize, eligibleIds, newId, prizeLeft, randomIndex, startProblem } from './draw';
 
 // ── 出席 ──
 const attendanceRef = (eventId, playerId) => doc(db, COL.events, eventId, COL.attendance, playerId);
@@ -149,3 +150,99 @@ export function setBagHolder(bagId, toId, byId, missing = '') {
     });
   });
 }
+
+// ── 尾牙抽獎（管理者）──
+// 狀態都在一份 draws 文件裡，大家的手機用 onSnapshot 看同一份。會改到階段、得獎紀錄的動作都用 transaction：
+// 讀最新的文件再寫，兩位管理者同時按、或前一個動作還沒寫完時，才不會互相蓋掉。
+// 隨機（誰中獎）在管理者的瀏覽器裡抽：伺服器端抽要用 Cloud Functions（Blaze 付費），我們不用；
+// 每個得主都留有紀錄（誰抽的、何時），對隊內的尾牙來說夠了
+const drawRef = (drawId) => doc(db, COL.draws, drawId);
+
+async function mutateDraw(drawId, fn) {
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(drawRef(drawId));
+    if (!snap.exists()) throw new Error('找不到這場抽獎');
+    const patch = fn({ id: drawId, ...snap.data() });
+    if (patch) tx.update(drawRef(drawId), { ...patch, updatedAt: serverTimestamp() });
+  });
+}
+
+const idleStage = { phase: DRAW_PHASE.idle, winnerEntryId: null };
+
+// 現場名單的來源：有 eventId 就用那場活動回覆「會到」「會遲到」的人（實際有沒有到現場，開抽前再勾掉沒來的），
+// 沒有就用 playerIds（全部球員）
+export async function createDraw({ title, prizes, oncePerPerson, eventId, playerIds }) {
+  let pool = playerIds;
+  if (eventId) {
+    const snap = await getDocs(collection(db, COL.events, eventId, COL.attendance));
+    const coming = new Set(snap.docs.map((d) => d.data()).filter((a) => ATTEND_RSVPS.includes(a.rsvp)).map((a) => a.playerId));
+    pool = playerIds.filter((id) => coming.has(id));
+  }
+  const ref = await addDoc(collection(db, COL.draws), {
+    title, prizes, pool, oncePerPerson, open: false, ...idleStage, prizeId: null, winners: [],
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+  });
+  return ref.id;
+}
+
+// 改標題、獎項、「一人限中一次」。拿掉的獎項如果正好在舞台上，舞台回到還沒選獎項的狀態
+export const updateDraw = (drawId, { title, prizes, oncePerPerson }) => mutateDraw(drawId, (d) => {
+  if (d.phase === DRAW_PHASE.spinning) throw new Error('正在抽獎中，抽完這一位再修改');
+  const stageGone = d.prizeId && !prizes.some((p) => p.id === d.prizeId);
+  return { title, prizes, oncePerPerson, ...(stageGone ? { prizeId: null, ...idleStage } : {}) };
+});
+
+export const setDrawPool = (drawId, pool) => updateDoc(drawRef(drawId), { pool, updatedAt: serverTimestamp() });
+
+// 開放＝首頁出現「抽獎進行中」的入口，大家的手機可以進來看
+export const setDrawOpen = (drawId, open) => mutateDraw(drawId, (d) => {
+  if (!open && d.phase === DRAW_PHASE.spinning) throw new Error('正在抽獎中，揭曉後再結束');
+  return { open };
+});
+
+export const selectDrawPrize = (drawId, prizeId) => mutateDraw(drawId, (d) => {
+  if (d.phase === DRAW_PHASE.spinning) throw new Error('正在抽獎中，不能換獎項');
+  return { prizeId, ...idleStage };
+});
+
+// 開抽：舞台進入 spinning，各手機開始播名字跳動的動畫。這時文件裡還沒有得主，沒有劇透
+export const startDraw = (drawId) => mutateDraw(drawId, (d) => {
+  const problem = startProblem(d);
+  if (problem) throw new Error(problem);
+  return { phase: DRAW_PHASE.spinning, winnerEntryId: null };
+});
+
+// 停：在這裡才抽出得主，寫入得獎紀錄，舞台進入 revealed，各手機同時停在這個人
+export const stopDraw = (drawId, byId) => mutateDraw(drawId, (d) => {
+  if (d.phase !== DRAW_PHASE.spinning) throw new Error('目前沒有在抽獎');
+  const prize = currentPrize(d);
+  const pool = eligibleIds(d);
+  if (!prize || prizeLeft(d, prize) <= 0 || pool.length === 0) throw new Error('沒有可以抽的獎項或名單，請按「取消」');
+  const entry = { id: newId(), prizeId: prize.id, playerId: pool[randomIndex(pool.length)], at: Date.now(), byId };
+  return { winners: [...d.winners, entry], phase: DRAW_PHASE.revealed, winnerEntryId: entry.id };
+});
+
+// 卡住時的退路（例如名單被改到沒人可抽）：回到還沒抽的狀態，不產生得主
+export const cancelDraw = (drawId) => mutateDraw(drawId, (d) => (
+  d.phase === DRAW_PHASE.spinning ? { ...idleStage } : null
+));
+
+// 得主不在場：這筆作廢（留著當紀錄、不算數），並把他移出現場名單；該獎項回到還沒抽的狀態可以再抽
+export const voidDrawWinner = (drawId, entryId) => mutateDraw(drawId, (d) => {
+  if (d.phase === DRAW_PHASE.spinning) throw new Error('正在抽獎中，揭曉後再作廢');
+  const entry = d.winners.find((w) => w.id === entryId && !w.voided);
+  if (!entry) throw new Error('找不到這筆得獎紀錄');
+  return {
+    winners: d.winners.map((w) => (w.id === entryId ? { ...w, voided: true } : w)),
+    pool: d.pool.filter((id) => id !== entry.playerId),
+    ...(d.winnerEntryId === entryId ? idleStage : {}),
+  };
+});
+
+// 清掉所有得獎紀錄重來（獎項與名單保留；之前被移出名單的人要自己加回去）
+export const resetDraw = (drawId) => mutateDraw(drawId, (d) => {
+  if (d.phase === DRAW_PHASE.spinning) throw new Error('正在抽獎中，揭曉後再清除');
+  return { winners: [], ...idleStage };
+});
+
+export const deleteDraw = (drawId) => deleteDoc(drawRef(drawId));

@@ -19,10 +19,11 @@ const Chevron = ({ d }) => (
 );
 
 /** 底部視窗。full 為全螢幕版（例如球員名冊），疊在其他視窗上時 Esc 只關最上面那層。
+ *  className：加在視窗本體上的額外 class（例如大螢幕抽獎要換背景）。
  *  closeOnBackdrop=false 時點背景不關閉（裁切照片要拖曳，滑鼠拖出視窗外放開會被當成點背景）。
  *  nav={{ onPrev, onNext, prevLabel, nextLabel }}：視窗可以切換到前一個／後一個（例如活動），
  *  手機左右滑動（往左滑＝下一個）、桌機按標題列的箭頭或鍵盤左右鍵；沒有前一個／後一個時該方向給 null */
-export default function Sheet({ label, onClose, head, full = false, closeOnBackdrop = true, nav, children }) {
+export default function Sheet({ label, onClose, head, full = false, className = '', closeOnBackdrop = true, nav, children }) {
   const overlay = useRef(null);
   const panel = useRef(null);
   const touch = useRef(null);
@@ -79,7 +80,7 @@ export default function Sheet({ label, onClose, head, full = false, closeOnBackd
 
   return createPortal(
     <div className={`overlay${full ? ' full' : ''}`} ref={overlay} onClick={(e) => { if (closeOnBackdrop && e.target === e.currentTarget) onClose(); }}>
-      <div className={`sheet${full ? ' full' : ''}`} role="dialog" aria-modal="true" aria-label={label} ref={panel} {...swipe}>
+      <div className={`sheet${full ? ' full' : ''}${className ? ` ${className}` : ''}`} role="dialog" aria-modal="true" aria-label={label} ref={panel} {...swipe}>
         <div className="sheet-head">
           <div>{head}</div>
           <div className="sheet-tools">

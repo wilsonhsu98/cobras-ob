@@ -99,6 +99,13 @@ service cloud.firestore {
         ['bagId', 'bagName', 'fromId', 'toId', 'byId', 'missing', 'createdAt']);
     }
 
+    // ── 尾牙抽獎：一場抽獎一份文件，獎項、現場名單、目前階段、得獎紀錄都在裡面 ──
+    // 成員都能讀（手機用 onSnapshot 同步看），只有管理者能寫（開抽、揭曉都在管理者的瀏覽器裡執行）
+    match /draws/{drawId} {
+      allow read: if member();
+      allow write: if isAdmin();
+    }
+
     // ── LINE 綁定表：只有 Netlify Function（Admin SDK）寫入，管理者可讀取與解除 ──
     match /lineBindings/{lineUserId} {
       allow read, delete: if isAdmin();

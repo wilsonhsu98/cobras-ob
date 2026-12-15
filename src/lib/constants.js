@@ -7,8 +7,13 @@ export const COL = {
   bags: 'bags',
   bagPhotos: 'bagPhotos',
   handoffs: 'handoffs',
+  draws: 'draws',
   lineBindings: 'lineBindings',
 };
+
+// 尾牙抽獎的舞台階段：idle＝還沒抽（等主持人選獎項、按開抽）、spinning＝抽獎中（大家的手機各自播名字跳動的動畫）、
+// revealed＝已揭曉（得主寫在文件裡）。每一輪只寫兩次：開抽、揭曉，不靠時間戳記對齊，所以不受各手機時鐘誤差影響
+export const DRAW_PHASE = { idle: 'idle', spinning: 'spinning', revealed: 'revealed' };
 
 // 出席回覆有「會到」「會遲到」「不會到」，不做「未定」；還沒回覆的人另外算「尚未回覆」。
 // 物件的 key 順序就是按鈕與名單分組的順序
