@@ -1,6 +1,6 @@
 // 所有寫入 Firestore 的動作集中在這裡
 import {
-  addDoc, collection, deleteDoc, doc, getDocs, query, runTransaction, serverTimestamp,
+  addDoc, collection, deleteDoc, doc, getDocs, increment, query, runTransaction, serverTimestamp,
   setDoc, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 import { db } from './firebase';
@@ -158,13 +158,24 @@ export function setBagHolder(bagId, toId, byId, missing = '') {
 // 每個得主都留有紀錄（誰抽的、何時），對隊內的尾牙來說夠了
 const drawRef = (drawId) => doc(db, COL.draws, drawId);
 
+// 回傳寫入後的完整文件（沒有要改就回 null）。**畫面不能只靠即時監聽（onSnapshot）看到自己的操作結果**：
+// transaction 走獨立的直接請求、不經過即時連線，也不會先套用在本機。手機鎖螢幕或切背景回來後，
+// 即時連線常會卡住：操作其實成功了（別台裝置看得到），這支手機的畫面卻不會變，看起來就是「按了沒反應」。
+// 所以每次寫入都把 rev 加 1，並把結果回傳給呼叫的人，主持人的畫面先用這份，等監聽追上 rev 再換回去
 async function mutateDraw(drawId, fn) {
+  let next = null;
   await runTransaction(db, async (tx) => {
+    next = null; // 交易衝突時會整個重跑，只留最後成功的那一次
     const snap = await tx.get(drawRef(drawId));
     if (!snap.exists()) throw new Error('找不到這場抽獎');
-    const patch = fn({ id: drawId, ...snap.data() });
-    if (patch) tx.update(drawRef(drawId), { ...patch, updatedAt: serverTimestamp() });
+    const cur = { id: drawId, ...snap.data() };
+    const patch = fn(cur);
+    if (!patch) return;
+    const rev = (cur.rev ?? 0) + 1;
+    tx.update(drawRef(drawId), { ...patch, rev, updatedAt: serverTimestamp() });
+    next = { ...cur, ...patch, rev };
   });
+  return next;
 }
 
 const idleStage = { phase: DRAW_PHASE.idle, winnerEntryId: null };
@@ -192,7 +203,7 @@ export const updateDraw = (drawId, { title, prizes, oncePerPerson }) => mutateDr
   return { title, prizes, oncePerPerson, ...(stageGone ? { prizeId: null, ...idleStage } : {}) };
 });
 
-export const setDrawPool = (drawId, pool) => updateDoc(drawRef(drawId), { pool, updatedAt: serverTimestamp() });
+export const setDrawPool = (drawId, pool) => updateDoc(drawRef(drawId), { pool, rev: increment(1), updatedAt: serverTimestamp() });
 
 // 開放＝首頁出現「抽獎進行中」的入口，大家的手機可以進來看
 export const setDrawOpen = (drawId, open) => mutateDraw(drawId, (d) => {

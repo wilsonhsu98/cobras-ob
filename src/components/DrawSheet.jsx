@@ -11,7 +11,7 @@ import Sheet from './Sheet';
 const ALL = 'all';
 
 /** 新增或編輯尾牙抽獎（管理者）。draw 為 null 代表新增。獎項順序就是抽獎頁上選獎項的順序。 */
-export default function DrawSheet({ draw, onClose }) {
+export default function DrawSheet({ draw, onClose, onSaved }) {
   const { events, players } = useTeamData();
   const toast = useToast();
   const today = todayISO();
@@ -52,7 +52,9 @@ export default function DrawSheet({ draw, onClose }) {
     const clean = list.map(({ id, name, qty }) => ({ id, name, qty }));
     try {
       if (draw) {
-        await updateDraw(draw.id, { title: t, prizes: clean, oncePerPerson: once });
+        // 回傳寫入後的狀態，抽獎頁先用這份（即時連線卡住時，畫面才不會停在舊的獎項設定，見 actions.js 的 mutateDraw）
+        const next = await updateDraw(draw.id, { title: t, prizes: clean, oncePerPerson: once });
+        if (next) onSaved?.(next);
       } else {
         await createDraw({
           title: t, prizes: clean, oncePerPerson: once,

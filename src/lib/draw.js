@@ -37,7 +37,15 @@ export function startProblem(draw) {
   if (draw.phase === DRAW_PHASE.spinning) return '正在抽獎中';
   const prize = currentPrize(draw);
   if (!prize) return '請先選擇要抽的獎項';
-  if (prizeLeft(draw, prize) <= 0) return `「${prize.name}」已經抽完了`;
+  if (prizeLeft(draw, prize) <= 0) return `「${prize.name}」已經抽完了，請選下一個獎項`;
   if (eligibleIds(draw).length === 0) return '名單裡已經沒有人可以抽了';
   return null;
+}
+
+// 目前獎項抽完之後，下一個還有名額的獎項：排在目前獎項後面的優先，沒有再從頭找；都抽完了回 null
+export function nextPrize(draw) {
+  const prizes = draw.prizes || [];
+  const i = prizes.findIndex((p) => p.id === draw.prizeId);
+  const ordered = [...prizes.slice(i + 1), ...prizes.slice(0, Math.max(i, 0))];
+  return ordered.find((p) => prizeLeft(draw, p) > 0) || null;
 }

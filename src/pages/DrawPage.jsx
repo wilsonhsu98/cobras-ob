@@ -3,8 +3,12 @@ import {
   cancelDraw, selectDrawPrize, setDrawOpen, startDraw, stopDraw, voidDrawWinner,
 } from '../lib/actions';
 import { DRAW_PHASE } from '../lib/constants';
-import { drawnCount, eligibleIds, prizeLeft, startProblem, validWinners } from '../lib/draw';
+import { resyncFirestore } from '../lib/firebase';
+import {
+  currentPrize, drawnCount, eligibleIds, nextPrize, prizeLeft, startProblem, validWinners,
+} from '../lib/draw';
 import { useAuth } from '../hooks/useAuth';
+import { useResyncOnResume, useWakeLock } from '../hooks/useDrawLive';
 import { useTeamData } from '../hooks/useTeamData';
 import { useToast } from '../hooks/useToast';
 import Avatar from '../components/Avatar';
@@ -13,6 +17,9 @@ import DrawScreen from '../components/DrawScreen';
 import DrawSheet from '../components/DrawSheet';
 import DrawStage from '../components/DrawStage';
 import RowMenu from '../components/RowMenu';
+
+const ACTION_TIMEOUT = 10000; // 按下去超過這麼久沒有回應，就放開按鈕並提示（網路很差時請求可能一直卡著）
+const TIMEOUT_MSG = '沒有收到伺服器的回應，網路可能不穩。先看畫面有沒有變，再決定要不要重按。';
 
 // active 開始後過了 ms 毫秒才回 true；active 變 false 就歸零
 function useAfter(active, ms) {
@@ -26,15 +33,36 @@ function useAfter(active, ms) {
 }
 
 export default function DrawPage() {
-  const { draw, drawSync, playerMap } = useTeamData();
+  const { draw: live, drawSync, playerMap } = useTeamData();
   const { admin } = useAuth();
   const [screen, setScreen] = useState(false); // 大螢幕模式
+  // 主持人自己最近一次操作後的完整狀態（含 rev）。畫面不能只靠即時監聽看到自己的操作：
+  // 操作（transaction）走獨立的請求，手機在公司 Wi-Fi、鎖螢幕或切背景回來後，即時連線常會卡住，
+  // 操作其實成功了（別台裝置看得到）、這支手機卻不會變，看起來就是「按了沒反應」（見 actions.js 的 mutateDraw）
+  const [mine, setMine] = useState(null);
+
+  useResyncOnResume();
 
   // 伺服器確認過至少一次才顯示內容。只看 loading 擋不住：快取裡若有上一輪的文件，Firestore 會立刻交出它，
   // 那會是上一輪的舊結果（例如上次的得主）。確認過之後若連線又斷了，就保留最後的畫面、另外標示「連線中斷」，不要整個換成「同步中」
   const synced = useRef(false);
   if (!drawSync.loading && !drawSync.fromCache) synced.current = true;
   const waitedLong = useAfter(!synced.current && !drawSync.error, 8000);
+  const online = !drawSync.fromCache;
+  const offlineLong = useAfter(!online, 2500); // 回到畫面時會主動重連，短暫的中斷不用嚇人
+
+  // 自己的操作比監聽到的新（監聽還沒追上）→ 先用自己的。超過 3 秒還沒追上，就主動重連，之後每 6 秒再試
+  const ahead = Boolean(mine && live && mine.id === live.id && mine.rev > (live.rev ?? 0));
+  const draw = ahead ? { title: '', prizes: [], pool: [], winners: [], ...mine } : live;
+  const aheadLong = useAfter(ahead, 3000);
+  useEffect(() => {
+    if (!aheadLong) return undefined;
+    resyncFirestore();
+    const t = setInterval(resyncFirestore, 6000);
+    return () => clearInterval(t);
+  }, [aheadLong]);
+
+  useWakeLock(Boolean(draw?.open));
 
   if (drawSync.error) {
     return <><h2 className="page">尾牙抽獎</h2><div className="notice">抽獎資料讀取失敗：{drawSync.error.code || drawSync.error.message}</div></>;
@@ -62,60 +90,88 @@ export default function DrawPage() {
     );
   }
 
-  const online = !drawSync.fromCache;
+  const status = ahead && aheadLong
+    ? { ok: false, text: '○ 剛才的操作已送出，正在跟伺服器重新對齊…' }
+    : !online && offlineLong
+      ? { ok: false, text: '○ 連線中斷，畫面可能不是最新的' }
+      : { ok: true, text: '● 即時同步中' };
   return (
     <>
       <h2 className="page">{draw.title}</h2>
       <div className="sync-row">
-        <div className={`sync ${online ? 'on' : 'off'}`} role="status">
-          {online ? '● 即時同步中' : '○ 連線中斷，畫面可能不是最新的'}
-        </div>
+        <div className={`sync ${status.ok ? 'on' : 'off'}`} role="status">{status.text}</div>
         <button className="btn small ghost" onClick={() => setScreen(true)}>大螢幕</button>
       </div>
       <DrawStage draw={draw} playerMap={playerMap} />
       {screen && <DrawScreen draw={draw} onClose={() => setScreen(false)} />}
-      {admin && <DrawControls draw={draw} />}
-      <WinnerList draw={draw} admin={admin} />
+      {admin && <DrawControls draw={draw} onApplied={setMine} />}
+      <WinnerList draw={draw} admin={admin} onApplied={setMine} />
     </>
   );
 }
 
-// 主持人的控制區（只有管理者看得到）：開放、選獎項、開抽、停、作廢重抽、結束
-function DrawControls({ draw }) {
+// 主持人的控制區（只有管理者看得到）：開放、選獎項、開抽、停、作廢重抽、結束。
+// 每個動作回傳寫入後的最新狀態，交給 onApplied，畫面先用這份（見 DrawPage）
+function DrawControls({ draw, onApplied }) {
   const { me } = useTeamData();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(''); // 失敗的原因留在按鈕下面，不會像提示一下就消失
   const [sheet, setSheet] = useState(null); // 'prizes' | 'pool'
   const spinning = draw.phase === DRAW_PHASE.spinning;
-  // 剛開抽的 1.5 秒內不能按「停」：同一個位置的按鈕從「開抽」變成「停」，手滑連按兩下就直接停了
+  // 剛開抽的 1.5 秒內不能按「停」：同一個位置的按鈕從「開抽」變成「停」，手滑連按兩下就直接停了。
+  // 這段時間按鈕寫「抽獎中…」，變成「停！揭曉得主」才是可以按了，不要讓人以為壞掉
   const canStop = useAfter(spinning, 1500);
   const problem = startProblem(draw);
   const left = eligibleIds(draw).length;
+  const prize = currentPrize(draw);
+  const exhausted = Boolean(prize) && prizeLeft(draw, prize) <= 0;
+  const allDone = draw.prizes.length > 0 && draw.prizes.every((p) => prizeLeft(draw, p) <= 0);
+  const next = exhausted ? nextPrize(draw) : null; // 目前這個獎項抽完了，接下來要抽的
 
   async function run(fn, okMsg) {
     setBusy(true);
+    setErr('');
+    let timer;
     try {
-      await fn();
+      const timeout = new Promise((_, reject) => {
+        timer = setTimeout(() => reject(Object.assign(new Error(TIMEOUT_MSG), { code: 'timeout' })), ACTION_TIMEOUT);
+      });
+      const op = fn();
+      // 就算超過時間才成功，結果也要套用到畫面（超時只是放開按鈕、不代表操作失敗），並把「沒有收到回應」的提示收掉
+      op.then((result) => {
+        if (result) onApplied(result);
+        setErr((cur) => (cur === TIMEOUT_MSG ? '' : cur));
+      }, () => {});
+      await Promise.race([op, timeout]);
       if (okMsg) toast(okMsg);
     } catch (e) {
       console.error(e);
-      toast(`操作失敗：${e.code || e.message}`);
+      setErr(e.code === 'timeout' ? e.message : `操作失敗：${e.code || e.message}`);
     } finally {
+      clearTimeout(timer);
       setBusy(false);
     }
   }
+
+  const sheets = (
+    <>
+      {sheet === 'prizes' && <DrawSheet draw={draw} onClose={() => setSheet(null)} onSaved={onApplied} />}
+      {sheet === 'pool' && <DrawPoolSheet draw={draw} onClose={() => setSheet(null)} />}
+    </>
+  );
 
   if (!draw.open) {
     return (
       <div className="card draw-ctl">
         <button className="btn" disabled={busy} onClick={() => run(() => setDrawOpen(draw.id, true))}>開始抽獎</button>
+        {err && <div className="err" style={{ marginTop: 10 }}>{err}</div>}
         <p className="hint">按下後，所有人的首頁會出現「抽獎進行中」的入口，點進來就能同步看抽獎。</p>
         <div className="row2" style={{ marginTop: 10 }}>
           <button className="btn small ghost" onClick={() => setSheet('prizes')}>獎項設定</button>
           <button className="btn small ghost" onClick={() => setSheet('pool')}>現場名單（{draw.pool.length} 人）</button>
         </div>
-        {sheet === 'prizes' && <DrawSheet draw={draw} onClose={() => setSheet(null)} />}
-        {sheet === 'pool' && <DrawPoolSheet draw={draw} onClose={() => setSheet(null)} />}
+        {sheets}
       </div>
     );
   }
@@ -146,7 +202,7 @@ function DrawControls({ draw }) {
       {spinning ? (
         <>
           <button className="btn draw-go" disabled={!canStop || busy} onClick={() => run(() => stopDraw(draw.id, me.id))}>
-            停！揭曉得主
+            {canStop ? '停！揭曉得主' : '抽獎中…'}
           </button>
           <button className="btn small ghost" style={{ marginTop: 10 }} disabled={busy} onClick={() => run(() => cancelDraw(draw.id), '已取消這一輪')}>
             取消這一輪
@@ -154,10 +210,17 @@ function DrawControls({ draw }) {
         </>
       ) : (
         <>
-          <button className="btn draw-go" disabled={Boolean(problem) || busy} onClick={() => run(() => startDraw(draw.id))}>
-            {draw.phase === DRAW_PHASE.revealed ? '抽下一位' : '開抽'}
-          </button>
-          {problem && <p className="hint">{problem}</p>}
+          {next ? (
+            // 這個獎項抽完了：按鈕直接變成「換下一個獎項」，不要留一顆灰掉的「抽下一位」讓人按不動
+            <button className="btn draw-go" disabled={busy} onClick={() => run(() => selectDrawPrize(draw.id, next.id))}>
+              換下一個獎項：{next.name}
+            </button>
+          ) : (
+            <button className="btn draw-go" disabled={allDone || Boolean(problem) || busy} onClick={() => run(() => startDraw(draw.id))}>
+              {allDone ? '獎項都抽完了' : draw.phase === DRAW_PHASE.revealed ? '抽下一位' : '開抽'}
+            </button>
+          )}
+          {problem && !next && <p className="hint">{allDone ? '所有獎項都抽完了。' : problem}</p>}
           {draw.phase === DRAW_PHASE.revealed && draw.winnerEntryId && (
             <button
               className="btn small danger"
@@ -171,6 +234,7 @@ function DrawControls({ draw }) {
         </>
       )}
 
+      {err && <div className="err" style={{ marginTop: 10 }}>{err}</div>}
       <p className="hint">現場名單還有 {left} 人可抽{draw.oncePerPerson ? '（一人限中一次）' : ''}。</p>
       <div className="row2" style={{ marginTop: 10 }}>
         <button className="btn small ghost" disabled={spinning} onClick={() => setSheet('prizes')}>獎項設定</button>
@@ -184,21 +248,24 @@ function DrawControls({ draw }) {
       >
         結束抽獎
       </button>
-      {sheet === 'prizes' && <DrawSheet draw={draw} onClose={() => setSheet(null)} />}
-      {sheet === 'pool' && <DrawPoolSheet draw={draw} onClose={() => setSheet(null)} />}
+      {sheets}
     </div>
   );
 }
 
 // 得獎名單：依獎項順序，每個獎項列出已經抽出的人。作廢的不顯示（文件裡仍留著當紀錄）
-function WinnerList({ draw, admin }) {
+function WinnerList({ draw, admin, onApplied }) {
   const { playerMap } = useTeamData();
   const toast = useToast();
   const winners = validWinners(draw);
 
   async function voidOne(w, nick) {
     if (!confirm(`作廢 ${nick} 的得獎？他會被移出現場名單，這個獎項可以再抽一位。`)) return;
-    try { await voidDrawWinner(draw.id, w.id); toast('已作廢，可以再抽'); } catch (e) { console.error(e); toast(`操作失敗：${e.code || e.message}`); }
+    try {
+      const next = await voidDrawWinner(draw.id, w.id);
+      if (next) onApplied(next);
+      toast('已作廢，可以再抽');
+    } catch (e) { console.error(e); toast(`操作失敗：${e.code || e.message}`); }
   }
 
   return (
