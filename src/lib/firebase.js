@@ -5,6 +5,8 @@ import {
   persistentLocalCache, persistentMultipleTabManager,
 } from 'firebase/firestore';
 
+import { longPollingOn } from './netmode';
+
 const env = import.meta.env;
 
 export const USE_EMULATOR = env.VITE_USE_EMULATOR === 'true';
@@ -26,7 +28,11 @@ const app = initializeApp({
 // IndexedDB 用不了（私密模式、被清掉等）時 SDK 會退回記憶體快取；已經初始化過（Vite 熱更新重跑這個檔）則沿用既有的實例。
 function createDb() {
   try {
-    return initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+    return initializeFirestore(app, {
+      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+      // 相容模式（使用者在抽獎頁自己開，見 netmode.js）：強制長輪詢。SDK 會自動關掉預設的「自動偵測」，兩個不會衝突
+      ...(longPollingOn() ? { experimentalForceLongPolling: true } : {}),
+    });
   } catch {
     return getFirestore(app);
   }
