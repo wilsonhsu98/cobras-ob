@@ -3,7 +3,7 @@ import DrawStage from './DrawStage';
 import Sheet from './Sheet';
 
 /** 大螢幕模式：全螢幕只放抽獎舞台，字放到最大，接投影機或電視用。跟手機看的是同一份資料，同樣會即時同步。 */
-export default function DrawScreen({ draw, onClose }) {
+export default function DrawScreen({ draw, onClose, onSettled }) {
   const { playerMap } = useTeamData();
   return (
     <Sheet
@@ -13,7 +13,7 @@ export default function DrawScreen({ draw, onClose }) {
       onClose={onClose}
       head={<div className="full-title"><strong>{draw.title}</strong><small>右上角 ✕ 可以離開</small></div>}
     >
-      <DrawStage draw={draw} playerMap={playerMap} big />
+      <DrawStage draw={draw} playerMap={playerMap} big onSettled={onSettled} />
     </Sheet>
   );
 }

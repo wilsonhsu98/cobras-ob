@@ -64,6 +64,14 @@ export default function DrawPage() {
 
   useWakeLock(Boolean(draw?.open));
 
+  // 輪盤還沒停下來之前，資料裡的得主已經在了：得獎名單、「已抽 N/M」都要等輪盤停了才算，不然會提早劇透。
+  // 舞台（輪盤）停好時通知這裡；萬一一直沒通知（例如分頁在背景），9 秒後直接放行
+  const [settledId, setSettledId] = useState(null);
+  const unsettled = Boolean(draw?.open && draw.phase === DRAW_PHASE.revealed && draw.winnerEntryId && settledId !== draw.winnerEntryId);
+  const stuck = useAfter(unsettled, 9000);
+  const stopping = unsettled && !stuck;
+  const listDraw = stopping ? { ...draw, winners: draw.winners.filter((w) => w.id !== draw.winnerEntryId) } : draw;
+
   if (drawSync.error) {
     return <><h2 className="page">尾牙抽獎</h2><div className="notice">抽獎資料讀取失敗：{drawSync.error.code || drawSync.error.message}</div></>;
   }
@@ -102,17 +110,19 @@ export default function DrawPage() {
         <div className={`sync ${status.ok ? 'on' : 'off'}`} role="status">{status.text}</div>
         <button className="btn small ghost" onClick={() => setScreen(true)}>大螢幕</button>
       </div>
-      <DrawStage draw={draw} playerMap={playerMap} />
-      {screen && <DrawScreen draw={draw} onClose={() => setScreen(false)} />}
-      {admin && <DrawControls draw={draw} onApplied={setMine} />}
-      <WinnerList draw={draw} admin={admin} onApplied={setMine} />
+      {/* 開著大螢幕時，這裡的輪盤先收起來（兩個輪盤同時轉很耗電，大螢幕蓋住了也看不到） */}
+      {screen
+        ? <DrawScreen draw={draw} onClose={() => setScreen(false)} onSettled={setSettledId} />
+        : <DrawStage draw={draw} playerMap={playerMap} onSettled={setSettledId} />}
+      {admin && <DrawControls draw={draw} stopping={stopping} onApplied={setMine} />}
+      <WinnerList draw={listDraw} admin={admin} onApplied={setMine} />
     </>
   );
 }
 
 // 主持人的控制區（只有管理者看得到）：開放、選獎項、開抽、停、作廢重抽、結束。
 // 每個動作回傳寫入後的最新狀態，交給 onApplied，畫面先用這份（見 DrawPage）
-function DrawControls({ draw, onApplied }) {
+function DrawControls({ draw, stopping, onApplied }) {
   const { me } = useTeamData();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -176,80 +186,90 @@ function DrawControls({ draw, onApplied }) {
     );
   }
 
-  return (
-    <div className="card draw-ctl">
-      <div className="field">
-        <label>要抽的獎項</label>
-        <div className="chips" role="group" aria-label="要抽的獎項">
-          {draw.prizes.map((p) => {
-            const rest = prizeLeft(draw, p);
-            return (
-              <button
-                key={p.id}
-                type="button"
-                aria-pressed={draw.prizeId === p.id}
-                disabled={spinning || busy}
-                className={rest === 0 ? 'done' : ''}
-                onClick={() => draw.prizeId !== p.id && run(() => selectDrawPrize(draw.id, p.id))}
-              >
-                {p.name}　{rest === 0 ? '已抽完' : `剩 ${rest}`}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+  // 主按鈕（開抽／停／換下一個獎項）獨立成一條，手機上固定在分頁列上方：輪盤很高，不固定的話要往下捲才按得到，
+  // 捲下去又看不到輪盤。其他設定留在下面的卡片
+  let main;
+  if (spinning) {
+    main = (
+      <button className="btn draw-go" disabled={!canStop || busy} onClick={() => run(() => stopDraw(draw.id, me.id))}>
+        {canStop ? '停！揭曉得主' : '抽獎中…'}
+      </button>
+    );
+  } else if (next) {
+    // 這個獎項抽完了：按鈕直接變成「換下一個獎項」，不要留一顆灰掉的「抽下一位」讓人按不動
+    main = (
+      <button className="btn draw-go" disabled={busy || stopping} onClick={() => run(() => selectDrawPrize(draw.id, next.id))}>
+        {stopping ? '輪盤轉動中…' : `換下一個獎項：${next.name}`}
+      </button>
+    );
+  } else {
+    main = (
+      <button className="btn draw-go" disabled={allDone || Boolean(problem) || busy || stopping} onClick={() => run(() => startDraw(draw.id))}>
+        {allDone ? '獎項都抽完了' : stopping ? '輪盤轉動中…' : draw.phase === DRAW_PHASE.revealed ? '抽下一位' : '開抽'}
+      </button>
+    );
+  }
 
-      {spinning ? (
-        <>
-          <button className="btn draw-go" disabled={!canStop || busy} onClick={() => run(() => stopDraw(draw.id, me.id))}>
-            {canStop ? '停！揭曉得主' : '抽獎中…'}
-          </button>
-          <button className="btn small ghost" style={{ marginTop: 10 }} disabled={busy} onClick={() => run(() => cancelDraw(draw.id), '已取消這一輪')}>
+  return (
+    <>
+      <div className="draw-dock">
+        {main}
+        {err && <div className="err" style={{ marginTop: 8 }}>{err}</div>}
+      </div>
+      <div className="card draw-ctl">
+        <div className="field">
+          <label>要抽的獎項</label>
+          <div className="chips" role="group" aria-label="要抽的獎項">
+            {draw.prizes.map((p) => {
+              const rest = prizeLeft(draw, p);
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  aria-pressed={draw.prizeId === p.id}
+                  disabled={spinning || busy}
+                  className={rest === 0 ? 'done' : ''}
+                  onClick={() => draw.prizeId !== p.id && run(() => selectDrawPrize(draw.id, p.id))}
+                >
+                  {p.name}　{rest === 0 ? '已抽完' : `剩 ${rest}`}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {spinning && (
+          <button className="btn small ghost" disabled={busy} onClick={() => run(() => cancelDraw(draw.id), '已取消這一輪')}>
             取消這一輪
           </button>
-        </>
-      ) : (
-        <>
-          {next ? (
-            // 這個獎項抽完了：按鈕直接變成「換下一個獎項」，不要留一顆灰掉的「抽下一位」讓人按不動
-            <button className="btn draw-go" disabled={busy} onClick={() => run(() => selectDrawPrize(draw.id, next.id))}>
-              換下一個獎項：{next.name}
-            </button>
-          ) : (
-            <button className="btn draw-go" disabled={allDone || Boolean(problem) || busy} onClick={() => run(() => startDraw(draw.id))}>
-              {allDone ? '獎項都抽完了' : draw.phase === DRAW_PHASE.revealed ? '抽下一位' : '開抽'}
-            </button>
-          )}
-          {problem && !next && <p className="hint">{allDone ? '所有獎項都抽完了。' : problem}</p>}
-          {draw.phase === DRAW_PHASE.revealed && draw.winnerEntryId && (
-            <button
-              className="btn small danger"
-              style={{ marginTop: 10 }}
-              disabled={busy}
-              onClick={() => { if (confirm('得主不在場？這筆會作廢、並把他移出現場名單，這個獎項可以再抽一位。')) run(() => voidDrawWinner(draw.id, draw.winnerEntryId), '已作廢，可以再抽'); }}
-            >
-              得主不在場，作廢重抽
-            </button>
-          )}
-        </>
-      )}
+        )}
+        {!spinning && problem && !next && <p className="hint">{allDone ? '所有獎項都抽完了。' : problem}</p>}
+        {!spinning && draw.phase === DRAW_PHASE.revealed && draw.winnerEntryId && !stopping && (
+          <button
+            className="btn small danger"
+            disabled={busy}
+            onClick={() => { if (confirm('得主不在場？這筆會作廢、並把他移出現場名單，這個獎項可以再抽一位。')) run(() => voidDrawWinner(draw.id, draw.winnerEntryId), '已作廢，可以再抽'); }}
+          >
+            得主不在場，作廢重抽
+          </button>
+        )}
 
-      {err && <div className="err" style={{ marginTop: 10 }}>{err}</div>}
-      <p className="hint">現場名單還有 {left} 人可抽{draw.oncePerPerson ? '（一人限中一次）' : ''}。</p>
-      <div className="row2" style={{ marginTop: 10 }}>
-        <button className="btn small ghost" disabled={spinning} onClick={() => setSheet('prizes')}>獎項設定</button>
-        <button className="btn small ghost" disabled={spinning} onClick={() => setSheet('pool')}>現場名單（{draw.pool.length} 人）</button>
+        <p className="hint">現場名單還有 {left} 人可抽{draw.oncePerPerson ? '（一人限中一次）' : ''}。</p>
+        <div className="row2" style={{ marginTop: 10 }}>
+          <button className="btn small ghost" disabled={spinning} onClick={() => setSheet('prizes')}>獎項設定</button>
+          <button className="btn small ghost" disabled={spinning} onClick={() => setSheet('pool')}>現場名單（{draw.pool.length} 人）</button>
+        </div>
+        <button
+          className="btn small ghost"
+          style={{ marginTop: 10 }}
+          disabled={spinning || busy}
+          onClick={() => { if (confirm('結束抽獎？首頁的入口會消失，大家仍可以在這個頁面看得獎名單。')) run(() => setDrawOpen(draw.id, false), '已結束抽獎'); }}
+        >
+          結束抽獎
+        </button>
+        {sheets}
       </div>
-      <button
-        className="btn small ghost"
-        style={{ marginTop: 10 }}
-        disabled={spinning || busy}
-        onClick={() => { if (confirm('結束抽獎？首頁的入口會消失，大家仍可以在這個頁面看得獎名單。')) run(() => setDrawOpen(draw.id, false), '已結束抽獎'); }}
-      >
-        結束抽獎
-      </button>
-      {sheets}
-    </div>
+    </>
   );
 }
 

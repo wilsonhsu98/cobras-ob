@@ -433,27 +433,60 @@ details.past summary { cursor: pointer; font-weight: 700; color: var(--ink-2); p
 .draw-prize { display: flex; align-items: baseline; justify-content: center; gap: 10px; flex-wrap: wrap; font-size: 15px; color: var(--board-dim); }
 .draw-prize b { font-size: 24px; color: var(--board-ink); }
 .draw-prize small { font-size: 22px; color: var(--bulb); }
-.draw-main { flex: 1; display: grid; place-items: center; min-height: 190px; padding: 10px 0; }
-.draw-name { font-size: clamp(52px, 17vw, 96px); font-weight: 900; line-height: 1.05; color: var(--bulb); text-shadow: 0 0 18px rgba(255,140,40,.55); overflow-wrap: anywhere; }
+.draw-main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 10px 0; }
+.draw-info { display: grid; place-items: center; min-height: 84px; width: 100%; }
+.draw-name { font-size: clamp(40px, 12.5vw, 60px); font-weight: 900; line-height: 1.05; color: var(--bulb); text-shadow: 0 0 18px rgba(255,140,40,.55); overflow-wrap: anywhere; }
 .draw-name small { display: block; font-size: .3em; line-height: 1.2; color: var(--board-dim); text-shadow: none; }
 .draw-name.idle { opacity: .35; }
 .draw-wait { font-size: 30px; font-weight: 900; color: var(--board-dim); }
-.draw-win { display: grid; justify-items: center; gap: 8px; animation: draw-pop .5s cubic-bezier(.2, 1.4, .4, 1); }
+.draw-win { display: flex; align-items: center; justify-content: center; gap: 14px; text-align: left; animation: draw-pop .5s cubic-bezier(.2, 1.4, .4, 1); }
+.draw-win .avatar { flex: none; }
+.draw-win > div { min-width: 0; }
 .draw-win .avatar { position: static; border: 3px solid var(--bulb); box-shadow: 0 0 18px rgba(255,140,40,.5); }
 .draw-sub { font-size: 18px; color: var(--board-dim); }
 .draw-sub .num { font-size: 22px; color: var(--bulb); }
 .draw-status { min-height: 1.5em; font-size: 16px; font-weight: 700; color: var(--board-dim); }
 .draw-stage.is-spinning .draw-status { color: var(--bulb); }
 @keyframes draw-pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+/* 輪盤：SVG 的輪盤本體整個旋轉、球另外一層反方向轉（沒有指針，球落在哪格就是得主），兩層都由 RouletteWheel 用 requestAnimationFrame 直接改 transform。
+   顏色寫死、不跟主題變（舞台永遠是黑底）。球的位置用百分比：球邊長是輪盤的 6.5% */
+.wheel { position: relative; flex: none; width: min(100%, 270px); aspect-ratio: 1; }
+.wheel-rot, .wheel-ball { position: absolute; inset: 0; will-change: transform; }
+.wheel-svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 0 14px rgba(255,140,40,.28)); }
+.wheel .w-rim { fill: #3a2a17; stroke: #FFD166; stroke-width: 1.2; }
+.wheel .w-track { fill: #0b0907; stroke: #5E4228; stroke-width: .6; }
+.wheel .pk { stroke: #F3EDE3; stroke-width: .45; stroke-linejoin: round; transition: opacity .4s; }
+.wheel .pk.c0 { fill: #E8741E; } .wheel .pk.c1 { fill: #2b2723; } .wheel .pk.c2 { fill: #EADFC9; }
+.wheel .pl { font-weight: 900; pointer-events: none; transition: opacity .4s; }
+.wheel .pl.c0 { fill: #17110B; } .wheel .pl.c1 { fill: #F3EDE3; } .wheel .pl.c2 { fill: #17110B; }
+.wheel.has-hit .pk:not(.hit), .wheel.has-hit .pl:not(.hit) { opacity: .3; }
+.wheel .pk.hit { stroke: #FFD166; stroke-width: 1.6; }
+/* 得主那格從輪盤中心往外浮起 10%（外緣 88 → 96.8，還在外框 99 裡）。transform-origin 預設是整張 SVG 的中心；
+   舊瀏覽器若不支援 SVG 元素的 CSS 動畫，就只是不放大（仍有亮起與其他格變暗） */
+.wheel .pop { transform-origin: 50% 50%; animation: pocket-pop .55s cubic-bezier(.2, 1.5, .4, 1) forwards; filter: drop-shadow(0 0 3px rgba(255,209,102,.9)); }
+@keyframes pocket-pop { from { transform: scale(1); } to { transform: scale(1.1); } }
+/* 得主那格不管原本是什麼顏色，都換成最亮的橘、字用深色：深色格、深褐格當得主時才一樣顯眼 */
+.wheel .pop .pk { fill: var(--bulb); }
+.wheel .pop .pl { fill: #17110B; }
+.wheel .w-hub { fill: #17130e; stroke: #FFD166; stroke-width: 1; }
+.wheel .w-hub2 { fill: #241c13; stroke: #5E4228; stroke-width: .8; }
+.wheel .w-spoke { stroke: #FFD166; stroke-width: 1.3; stroke-linecap: round; }
+.wheel .w-knob { fill: #E8741E; }
+.wheel-ball { pointer-events: none; }
+.wheel-ball i { position: absolute; left: 50%; top: 50%; width: 6.5%; height: 6.5%; margin: -3.25% 0 0 -3.25%; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, #ebe4d6 55%, #b9ae9c); box-shadow: 0 0 8px rgba(255,255,255,.8), 0 1px 3px rgba(0,0,0,.85); }
 /* 彩帶：揭曉時從上面落下，純 CSS */
 .confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .confetti i { position: absolute; top: -8%; border-radius: 2px; opacity: 0; animation: confetti-fall ease-in forwards; }
 @keyframes confetti-fall { 0% { transform: translateY(0) rotate(0); opacity: 1; } 85% { opacity: 1; } 100% { transform: translateY(var(--fall, 440px)) rotate(var(--rot)); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .confetti { display: none; } .draw-win { animation: none; } .draw-banner .lamp-dot { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .wheel .pop { animation: none; transform: scale(1.1); } .confetti { display: none; } .draw-win { animation: none; } .draw-banner .lamp-dot { animation: none; } }
 
 /* 主持人的控制區與得獎名單 */
 a.btn { text-decoration: none; } /* 用 <Link> 當按鈕時不要有底線 */
 .draw-ctl { margin-top: 12px; }
+/* 主按鈕固定在分頁列上方（分頁列約 64px 高）：輪盤把頁面撐高了，不固定的話主持人要捲下去才按得到、又看不到輪盤 */
+.draw-dock { position: sticky; z-index: 6; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); margin-top: 12px; padding: 8px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 8px 22px rgba(0,0,0,.4); }
+.draw-ctl .btn.small.ghost + .hint, .draw-ctl .btn.small.danger { margin-top: 10px; }
 .draw-go { min-height: 64px; font-size: 22px; }
 .chips button.done { opacity: .5; }
 .who { flex: 1; min-width: 0; display: grid; line-height: 1.3; }
@@ -480,7 +513,17 @@ a.btn { text-decoration: none; } /* 用 <Link> 當按鈕時不要有底線 */
 .draw-stage.big .draw-prize { font-size: clamp(18px, 3vmin, 30px); gap: 16px; }
 .draw-stage.big .draw-prize b { font-size: clamp(32px, 7vmin, 72px); }
 .draw-stage.big .draw-prize small { font-size: clamp(28px, 6vmin, 60px); }
-.draw-stage.big .draw-name { font-size: clamp(72px, 22vmin, 260px); }
+.draw-stage.big .draw-name { font-size: clamp(56px, 15vmin, 200px); }
+.draw-stage.big .draw-main { gap: 3vmin; }
+.draw-stage.big .wheel { width: min(92%, 46dvh); }
+.draw-stage.big .draw-info { min-height: clamp(110px, 16vmin, 220px); }
+.draw-stage.big .draw-win { flex-direction: column; gap: 1.5vmin; text-align: center; }
+/* 橫的螢幕（投影機、電視）：輪盤在左、名字在右 */
+@media (orientation: landscape) {
+  .draw-stage.big .draw-main { flex-direction: row; gap: 5vmin; }
+  .draw-stage.big .wheel { width: max(220px, min(calc(100dvh - 300px), 46vw)); }
+  .draw-stage.big .draw-info { flex: 1; min-width: 0; width: auto; }
+}
 .draw-stage.big .draw-wait { font-size: clamp(40px, 9vmin, 100px); }
 .draw-stage.big .draw-sub { font-size: clamp(22px, 4vmin, 44px); }
 .draw-stage.big .draw-sub .num { font-size: clamp(28px, 5vmin, 56px); }
