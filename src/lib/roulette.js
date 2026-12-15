@@ -48,6 +48,25 @@ const pocketAngle = (n, idx, key) => (idx + 0.5 + pocketOffset(key)) * (360 / n)
 // 輪盤停下時的角度（對 360 取餘數的值）：讓得主那格剛好在球停的位置
 export const wheelFinal = (n, idx, key) => ballRestAngle(key) - pocketAngle(n, idx, key);
 
+// 2～3 人時輪盤只有兩三大塊，不像輪盤：把名單重複排進去，湊到至少 8 格。
+// 照 A B C A B C… 的順序排，相鄰格不會是同一個人；每個人出現的次數一樣多，機會均等。
+// 只剩 1 人不拆：整個輪盤就是他的一整圈（硬拆成八格寫八次同一個名字，反而奇怪）
+export const MIN_POCKETS = 8;
+export function spreadPockets(players) {
+  const n = players.length;
+  if (n <= 1 || n >= 4) return players;
+  const copies = Math.ceil(MIN_POCKETS / n);
+  return Array.from({ length: n * copies }, (_, k) => players[k % n]);
+}
+
+// 得主在輪盤上的哪一格。重複排列時同一個人有好幾格，由得獎紀錄代號雜湊挑一格（每支手機挑到同一格）；找不到回傳 -1
+export function winnerPocket(pockets, playerId, key) {
+  const hits = [];
+  pockets.forEach((p, i) => { if (p.id === playerId) hits.push(i); });
+  if (hits.length === 0) return -1;
+  return hits[Math.floor(hashUnit(`${key}:copy`) * hits.length)];
+}
+
 // 球現在落在（或經過）第幾格
 export const ballIndex = (w, b, n) => Math.min(n - 1, Math.floor(mod(b - w, 360) / (360 / n)));
 

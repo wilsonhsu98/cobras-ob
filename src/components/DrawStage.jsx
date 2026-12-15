@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DRAW_PHASE } from '../lib/constants';
 import { currentPrize, eligibleIds, stageWinner, validWinners } from '../lib/draw';
 import Avatar from './Avatar';
+import { spreadPockets, winnerPocket } from '../lib/roulette';
 import RouletteWheel from './RouletteWheel';
 
 const CONFETTI_COLORS = ['#FF9A3C', '#FFD166', '#F3EDE3', '#E8741E', '#6FCF7A'];
@@ -53,6 +54,8 @@ export default function DrawStage({ draw, playerMap, big = false, onSettled }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draw.pool, draw.winners, draw.oncePerPerson, revealKey, playerMap]);
 
+  // 輪盤實際的格子：人太少時把名單重複排進去（只剩一個人也要像輪盤），見 lib/roulette.js
+  const pockets = useMemo(() => spreadPockets(players), [players]);
   const [aimIdx, setAimIdx] = useState(-1); // 球現在落在（或經過）輪盤上的第幾格
   const [settledKey, setSettledKey] = useState(null); // 已經停好的那筆得獎紀錄
   const onSettledRef = useRef(onSettled);
@@ -60,8 +63,8 @@ export default function DrawStage({ draw, playerMap, big = false, onSettled }) {
   const settle = useCallback((key) => { setSettledKey(key); onSettledRef.current?.(key); }, []);
   const done = Boolean(revealKey) && settledKey === revealKey;
   const reveal = useMemo(() => (revealKey ? { key: revealKey, id: winner.playerId } : null), [revealKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  const hit = done ? players.findIndex((p) => p.id === winner.playerId) : -1;
-  const aim = players[aimIdx] || null;
+  const hit = done ? winnerPocket(pockets, winner.playerId, winner.id) : -1;
+  const aim = pockets[aimIdx] || null;
 
   // 輪盤上一個人都沒有（得主已不在名單裡）就沒有東西可以轉，直接揭曉
   useEffect(() => { if (revealKey && players.length === 0) settle(revealKey); }, [revealKey, players.length, settle]);
@@ -118,7 +121,7 @@ export default function DrawStage({ draw, playerMap, big = false, onSettled }) {
       </div>
       <div className="draw-main">
         {open && players.length > 0 && (
-          <RouletteWheel players={players} spinning={spinning} reveal={reveal} hit={hit} onAim={setAimIdx} onSettled={settle} />
+          <RouletteWheel pockets={pockets} spinning={spinning} reveal={reveal} hit={hit} onAim={setAimIdx} onSettled={settle} />
         )}
         <div className="draw-info">{info}</div>
       </div>

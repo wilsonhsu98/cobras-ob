@@ -1,6 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useRef } from 'react';
 import {
-  R_TRACK, SPIN_B, SPIN_UP, SPIN_W, ballIndex, planStop, restAt, stopAt,
+  R_TRACK, SPIN_B, SPIN_UP, SPIN_W, ballIndex, planStop, restAt, stopAt, winnerPocket,
 } from '../lib/roulette';
 
 // 輪盤本體（SVG，只畫一次）：外框 → 球的軌道 → 一人一格 → 中心。球不在這裡，另外疊在上面
@@ -13,7 +13,14 @@ const R_OUT = 88; // 格子外緣
 const R_IN = 38; // 格子內緣
 const R_LABEL = 60;
 
+// 只有一格（只剩一個人）：整個輪盤就是一圈環。用兩個圓加 evenodd 挖出中間（弧線的起點與終點相同畫不出整圈，所以各畫兩個半圓）
+const ringPath = () => {
+  const arc = (r) => `M${C - r} ${C}A${r} ${r} 0 1 1 ${C + r} ${C}A${r} ${r} 0 1 1 ${C - r} ${C}Z`;
+  return arc(R_OUT) + arc(R_IN);
+};
+
 function slicePath(i, n) {
+  if (n === 1) return ringPath();
   const a0 = (i * 360) / n;
   const a1 = ((i + 1) * 360) / n;
   const [x1, y1] = polar(R_OUT, a0);
@@ -31,14 +38,14 @@ const colorOf = (i, n) => {
   return [1, 2].find((c) => c !== (i - 1) % 3) ?? 1;
 };
 
-const WheelFace = memo(function WheelFace({ players, hit }) {
-  const n = players.length;
-  const fs = n <= 16 ? 10 : n <= 24 ? 8.6 : 7.2;
+const WheelFace = memo(function WheelFace({ pockets, hit }) {
+  const n = pockets.length;
+  const fs = n === 1 ? 17 : n <= 16 ? 10 : n <= 24 ? 8.6 : 7.2;
   const labels = n <= 36;
-  const pocket = (p, i) => <path key={p.id} d={slicePath(i, n)} className={`pk c${colorOf(i, n)}${hit === i ? ' hit' : ''}`} />;
+  const pocket = (p, i) => <path key={`k${i}`} d={slicePath(i, n)} fillRule="evenodd" className={`pk c${colorOf(i, n)}${hit === i ? ' hit' : ''}`} />;
   const label = (p, i) => (
     <text
-      key={p.id}
+      key={`k${i}`}
       x={C}
       y={C - R_LABEL}
       transform={`rotate(${((i + 0.5) * 360) / n} ${C} ${C}) rotate(-90 ${C} ${C - R_LABEL})`}
@@ -51,19 +58,17 @@ const WheelFace = memo(function WheelFace({ players, hit }) {
     </text>
   );
   // 停好之後，得主那格（連同字）放到最上層、從輪盤中心往外浮起放大（CSS .pop）。不能留在原本的順序裡，不然會被後面的鄰格蓋住
-  const pop = n > 1 && hit >= 0;
+  const pop = hit >= 0;
   return (
     <svg viewBox="0 0 200 200" className="wheel-svg" aria-hidden="true">
       <circle cx={C} cy={C} r="99" className="w-rim" />
       <circle cx={C} cy={C} r="94.5" className="w-track" />
-      {n === 1 ? (
-        <circle cx={C} cy={C} r={(R_OUT + R_IN) / 2} strokeWidth={R_OUT - R_IN} className={`pk c0${hit === 0 ? ' hit' : ''}`} fill="none" />
-      ) : players.map((p, i) => (pop && i === hit ? null : pocket(p, i)))}
-      {labels && players.map((p, i) => (pop && i === hit ? null : label(p, i)))}
+      {pockets.map((p, i) => (pop && i === hit ? null : pocket(p, i)))}
+      {labels && pockets.map((p, i) => (pop && i === hit ? null : label(p, i)))}
       {pop && (
-        <g className="pop" key={players[hit].id}>
-          {pocket(players[hit], hit)}
-          {labels && label(players[hit], hit)}
+        <g className="pop" key={`k${hit}`}>
+          {pocket(pockets[hit], hit)}
+          {labels && label(pockets[hit], hit)}
         </g>
       )}
       <circle cx={C} cy={C} r={R_IN - 1} className="w-hub" />
@@ -85,18 +90,18 @@ const rampOf = (t) => { const x = Math.min(1, t / SPIN_UP); return x * x * (3 - 
  * 賭場輪盤：一人一格，輪盤順時針轉、球逆時針繞外圈，按「停」之後球落進得主那一格。球落在哪一格，那格的人就是得主（沒有指針）。
  * 動畫全在這個元件裡用 requestAnimationFrame 直接改 transform（不經過 React 重畫，轉動時才不會卡）。
  *
- *   players  輪盤上的人（依順序一人一格）
+ *   pockets  輪盤上的格子（依順序一格一個人；人太少時同一個人會出現好幾格，見 spreadPockets）
  *   spinning 主持人按了「開抽」、還沒按「停」
  *   reveal   { key, id }：已經抽出得主（key 是得獎紀錄代號，id 是得主的 playerId）；還沒有就是 null
  *   onAim(i)  球落在（或經過）第 i 格時通知（轉得很快時最多約每 70 毫秒一次），給舞台下方顯示「球現在在誰那格」
  *   onSettled(key) 輪盤與球完全停下來、得主揭曉的那一刻（晚進來直接看到結果的人，掛上去就會立刻通知）
  *   hit      停好之後要突顯的格子（沒有就是 -1）
  */
-function RouletteWheel({ players, spinning, reveal, onAim, onSettled, hit }) {
+function RouletteWheel({ pockets, spinning, reveal, onAim, onSettled, hit }) {
   const rotEl = useRef(null);
   const ballEl = useRef(null);
   const dotEl = useRef(null);
-  const n = players.length;
+  const n = pockets.length;
   const cb = useRef({});
   cb.current = { onAim, onSettled };
   // 輪盤現在的狀態都放在 ref：mode = rest（不動）| spin（轉動中）| stop（減速中）| coast（取消這一輪、慢慢停）
@@ -172,7 +177,7 @@ function RouletteWheel({ players, spinning, reveal, onAim, onSettled, hit }) {
   useLayoutEffect(() => {
     const s = st.current;
     const p = prev.current;
-    const idx = reveal ? players.findIndex((x) => x.id === reveal.id) : -1;
+    const idx = reveal ? winnerPocket(pockets, reveal.id, reveal.key) : -1;
     const slow = reduceMotion();
     if (reveal && reveal.key !== p.key) {
       if (idx < 0 || n === 0) {
@@ -230,7 +235,7 @@ function RouletteWheel({ players, spinning, reveal, onAim, onSettled, hit }) {
 
   return (
     <div className={`wheel${hit >= 0 ? ' has-hit' : ''}`}>
-      <div className="wheel-rot" ref={rotEl}><WheelFace players={players} hit={hit} /></div>
+      <div className="wheel-rot" ref={rotEl}><WheelFace pockets={pockets} hit={hit} /></div>
       <div className="wheel-ball" ref={ballEl}><i ref={dotEl} /></div>
     </div>
   );
