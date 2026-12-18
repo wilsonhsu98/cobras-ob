@@ -154,9 +154,11 @@ export default function DrawStage({ draw, playerMap, prizePhotos, big = false, o
         {prize && open ? (
           <>
             {prizePhoto && !teaser && <PrizeThumb src={prizePhoto} name={prize.name} />}
-            <span>獎項</span>
-            <b>{prize.name}</b>
-            <small className="num">{shown}/{prize.qty}</small>
+            <div className="prize-line">
+              <span>獎項</span>
+              <b>{prize.name}</b>
+              <small className="num">{shown}/{prize.qty}</small>
+            </div>
           </>
         ) : <span>{draw.title}</span>}
       </div>

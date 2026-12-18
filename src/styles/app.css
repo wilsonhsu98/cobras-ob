@@ -433,7 +433,9 @@ details.past summary { cursor: pointer; font-weight: 700; color: var(--ink-2); p
 /* 舞台：黑底橘字的計分板風格。名字用 clamp 隨螢幕縮放；.big 是投影用的大版 */
 .draw-stage { position: relative; overflow: hidden; display: flex; flex-direction: column; min-height: 330px; padding: 16px 18px 18px; text-align: center; background: var(--board); color: var(--board-ink); border: 3px solid var(--board-edge); border-radius: 16px;
   background-image: radial-gradient(rgba(255,255,255,.055) 1px, transparent 1.6px); background-size: 7px 7px; }
-.draw-prize { display: flex; align-items: baseline; justify-content: center; gap: 10px; flex-wrap: wrap; font-size: 15px; color: var(--board-dim); }
+/* 縮圖與文字整組垂直置中；文字三段（獎項、名稱、數量）包在 .prize-line 裡，彼此照字基線對齊 */
+.draw-prize { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 15px; color: var(--board-dim); }
+.prize-line { display: flex; align-items: baseline; justify-content: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
 .draw-prize b { font-size: 24px; color: var(--board-ink); }
 .prize-thumb { align-self: center; flex: none; display: block; padding: 0; border: 2px solid var(--board-edge); border-radius: 8px; overflow: hidden; background: #000; line-height: 0; cursor: zoom-in; }
 .prize-thumb img { display: block; height: 56px; aspect-ratio: 4 / 3; object-fit: cover; }
@@ -522,9 +524,10 @@ a.btn { text-decoration: none; } /* 用 <Link> 當按鈕時不要有底線 */
 .sheet.draw-screen .x { background: transparent; color: var(--board-ink); border-color: var(--board-edge); }
 .draw-stage.big { --fall: 105vh; min-height: calc(100dvh - 110px); margin-top: 16px; padding: 28px 28px 32px; border-width: 4px; }
 .draw-stage.big .draw-prize { font-size: clamp(18px, 3vmin, 30px); gap: 16px; }
+.draw-stage.big .prize-line { gap: 16px; }
 .draw-stage.big .draw-prize b { font-size: clamp(32px, 7vmin, 72px); }
 .draw-stage.big .prize-thumb { border-width: 3px; border-radius: 12px; }
-.draw-stage.big .prize-thumb img { height: clamp(64px, 14vmin, 170px); }
+.draw-stage.big .prize-thumb img { height: clamp(56px, 10vmin, 150px); }
 .draw-stage.big .draw-prize small { font-size: clamp(28px, 6vmin, 60px); }
 .draw-stage.big .draw-name { font-size: clamp(56px, 15vmin, 200px); }
 .draw-stage.big .draw-main { gap: 3vmin; }
