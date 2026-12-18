@@ -246,6 +246,9 @@ details.past summary { cursor: pointer; font-weight: 700; color: var(--ink-2); p
 .item-row .nm { flex: 1; min-width: 0; }
 .item-row .qty { width: 76px; flex: none; }
 .item-row .btn { width: 48px; min-height: 48px; flex: none; padding: 0; }
+.prize-pic { display: flex; align-items: center; gap: 8px; margin: -2px 0 12px; }
+.prize-pic img, .prize-pic .empty { flex: none; width: 64px; aspect-ratio: 4 / 3; border-radius: 8px; object-fit: cover; background: var(--surface-2); }
+.prize-pic .empty { display: grid; place-items: center; font-size: 12px; color: var(--ink-2); border: 1px dashed var(--line); }
 .hist { list-style: none; padding: 0; margin: 0; }
 .hist li { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin-bottom: 8px; font-size: 15px; }
 .hist .when { color: var(--ink-2); font-size: 13px; }
@@ -432,6 +435,8 @@ details.past summary { cursor: pointer; font-weight: 700; color: var(--ink-2); p
   background-image: radial-gradient(rgba(255,255,255,.055) 1px, transparent 1.6px); background-size: 7px 7px; }
 .draw-prize { display: flex; align-items: baseline; justify-content: center; gap: 10px; flex-wrap: wrap; font-size: 15px; color: var(--board-dim); }
 .draw-prize b { font-size: 24px; color: var(--board-ink); }
+.prize-thumb { align-self: center; flex: none; display: block; padding: 0; border: 2px solid var(--board-edge); border-radius: 8px; overflow: hidden; background: #000; line-height: 0; cursor: zoom-in; }
+.prize-thumb img { display: block; height: 56px; aspect-ratio: 4 / 3; object-fit: cover; }
 .draw-prize small { font-size: 22px; color: var(--bulb); }
 .draw-main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 10px 0; }
 .draw-info { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; min-height: 84px; width: 100%; } /* minmax(0,…)：名字再長，欄寬也不能被撐大，FitText 才量得出放不下 */
@@ -447,6 +452,10 @@ details.past summary { cursor: pointer; font-weight: 700; color: var(--ink-2); p
 .draw-win .avatar { position: static; border: 3px solid var(--bulb); box-shadow: 0 0 18px rgba(255,140,40,.5); }
 .draw-sub { font-size: 18px; color: var(--board-dim); }
 .draw-sub .num { font-size: 22px; color: var(--bulb); }
+/* 獎項預告：選好獎項、還沒開抽時，輪盤的位置換成大圖，名字與數量放在原本放得主的地方 */
+.teaser-pic { display: block; width: min(100%, 340px); aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; border: 3px solid var(--board-edge); background: #000; box-shadow: 0 0 28px rgba(255,140,40,.35); animation: draw-pop .5s cubic-bezier(.2, 1.4, .4, 1); }
+.draw-teaser { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; width: 100%; animation: draw-pop .5s cubic-bezier(.2, 1.4, .4, 1); }
+.draw-teaser small { font-size: 15px; letter-spacing: .2em; color: var(--board-dim); }
 .draw-status { min-height: 1.5em; font-size: 16px; font-weight: 700; color: var(--board-dim); }
 .draw-stage.is-spinning .draw-status { color: var(--bulb); }
 @keyframes draw-pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -481,7 +490,7 @@ details.past summary { cursor: pointer; font-weight: 700; color: var(--ink-2); p
 .confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .confetti i { position: absolute; top: -8%; border-radius: 2px; opacity: 0; animation: confetti-fall ease-in forwards; }
 @keyframes confetti-fall { 0% { transform: translateY(0) rotate(0); opacity: 1; } 85% { opacity: 1; } 100% { transform: translateY(var(--fall, 440px)) rotate(var(--rot)); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .wheel .pop { animation: none; transform: scale(1.1); } .confetti { display: none; } .draw-win { animation: none; } .draw-banner .lamp-dot { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .teaser-pic, .draw-teaser { animation: none; } .wheel .pop { animation: none; transform: scale(1.1); } .confetti { display: none; } .draw-win { animation: none; } .draw-banner .lamp-dot { animation: none; } }
 
 /* 主持人的控制區與得獎名單 */
 a.btn { text-decoration: none; } /* 用 <Link> 當按鈕時不要有底線 */
@@ -514,10 +523,14 @@ a.btn { text-decoration: none; } /* 用 <Link> 當按鈕時不要有底線 */
 .draw-stage.big { --fall: 105vh; min-height: calc(100dvh - 110px); margin-top: 16px; padding: 28px 28px 32px; border-width: 4px; }
 .draw-stage.big .draw-prize { font-size: clamp(18px, 3vmin, 30px); gap: 16px; }
 .draw-stage.big .draw-prize b { font-size: clamp(32px, 7vmin, 72px); }
+.draw-stage.big .prize-thumb { border-width: 3px; border-radius: 12px; }
+.draw-stage.big .prize-thumb img { height: clamp(64px, 14vmin, 170px); }
 .draw-stage.big .draw-prize small { font-size: clamp(28px, 6vmin, 60px); }
 .draw-stage.big .draw-name { font-size: clamp(56px, 15vmin, 200px); }
 .draw-stage.big .draw-main { gap: 3vmin; }
 .draw-stage.big .wheel { width: min(92%, 46dvh); }
+.draw-stage.big .teaser-pic { width: min(92%, 54dvh); border-width: 4px; border-radius: 20px; }
+.draw-stage.big .draw-teaser small { font-size: clamp(18px, 3vmin, 34px); }
 .draw-stage.big .draw-info { min-height: clamp(110px, 16vmin, 220px); }
 .draw-stage.big .draw-win { flex-direction: column; gap: 1.5vmin; text-align: center; }
 .draw-stage.big .draw-who { max-width: 100%; }
@@ -526,6 +539,8 @@ a.btn { text-decoration: none; } /* 用 <Link> 當按鈕時不要有底線 */
 @media (orientation: landscape) {
   .draw-stage.big .draw-main { flex-direction: row; gap: 5vmin; }
   .draw-stage.big .wheel { width: max(220px, min(calc(100dvh - 300px), 46vw)); }
+  /* 預告的圖在輪盤的位置，4:3 比圓形扁，寬度放大 1.3 倍、最多佔畫面寬度的 54% */
+  .draw-stage.big .teaser-pic { width: min(54vw, calc(max(220px, min(calc(100dvh - 300px), 46vw)) * 1.3)); }
   .draw-stage.big .draw-info { flex: 1; min-width: 0; width: auto; }
 }
 .draw-stage.big .draw-wait { font-size: clamp(40px, 9vmin, 100px); }

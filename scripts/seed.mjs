@@ -274,6 +274,13 @@ async function main() {
       open: false, phase: 'idle', prizeId: null, winnerEntryId: null, winners: [],
       createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
     });
+    // 前兩個獎項放示範圖（另外兩個留空，測試「沒有圖」的畫面）
+    const DEMO_PRIZE_PHOTOS = { pz1: ['📱', '#4f46e5', '#1e1b4b', 'iPad'], pz2: ['🎟️', '#0d9488', '#134e4a', '體育券'] };
+    for (const [prizeId, [emoji, c1, c2, label]] of Object.entries(DEMO_PRIZE_PHOTOS)) {
+      writer.set(db.doc(`prizePhotos/${prizeId}`), {
+        drawId: 'd001', dataUrl: emojiSvg(emoji, c1, c2, label), updatedAt: FieldValue.serverTimestamp(),
+      });
+    }
     console.log(`✓ 尾牙抽獎 1 份（獎項 ${prizes.length} 項）`);
   }
 

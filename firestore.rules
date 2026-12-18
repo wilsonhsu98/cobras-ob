@@ -106,6 +106,19 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // 抽獎的獎項圖：縮圖後的 JPEG 資料網址，另放一個集合（不放進 draws：draws 每一輪都會寫、
+    // 每支手機都在同步，圖片放進去每次同步都得重傳）。文件 ID 就是獎項的 id（隨機代號，各場抽獎不會重複），
+    // drawId 讓手機只載入「目前這場」的圖。只有管理者能寫，並限制大小（單一文件上限 1 MiB）
+    match /prizePhotos/{prizeId} {
+      allow read: if member();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['drawId', 'dataUrl', 'updatedAt'])
+        && request.resource.data.drawId is string
+        && request.resource.data.dataUrl is string
+        && request.resource.data.dataUrl.size() <= 150000;
+      allow delete: if isAdmin();
+    }
+
     // ── LINE 綁定表：只有 Netlify Function（Admin SDK）寫入，管理者可讀取與解除 ──
     match /lineBindings/{lineUserId} {
       allow read, delete: if isAdmin();

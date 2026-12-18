@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DRAW_PHASE } from '../lib/constants';
-import { currentPrize, eligibleIds, stageWinner, validWinners } from '../lib/draw';
+import { currentPrize, eligibleIds, prizeLeft, stageWinner, validWinners } from '../lib/draw';
 import Avatar from './Avatar';
 import FitText from './FitText';
+import Sheet from './Sheet';
 import { spreadPockets, winnerPocket } from '../lib/roulette';
 import RouletteWheel from './RouletteWheel';
 
@@ -27,6 +28,24 @@ function Confetti({ seed }) {
   );
 }
 
+// 獎項圖的縮圖（舞台上方）。點一下放大看，大螢幕模式也一樣（疊在大螢幕上面）
+function PrizeThumb({ src, name }) {
+  const [zoom, setZoom] = useState(false);
+  return (
+    <>
+      <button type="button" className="prize-thumb" onClick={() => setZoom(true)} aria-label={`放大看「${name}」的圖片`}>
+        <img src={src} alt="" />
+      </button>
+      {zoom && (
+        <Sheet label={name} onClose={() => setZoom(false)}>
+          <h2>{name}</h2>
+          <img className="bag-photo" src={src} alt={name} />
+        </Sheet>
+      )}
+    </>
+  );
+}
+
 /**
  * 抽獎舞台：黑底橘字的計分板風格，中間是輪盤。所有人看到的是同一份 draw 文件，管理者在抽獎頁另外有控制鈕。
  *
@@ -34,14 +53,18 @@ function Confetti({ seed }) {
  * 輪盤還沒停之前，得主的名字、彩帶、得獎名單都不能出現（資料裡已經有得主了，畫面要等）：
  * 輪盤停下的那一刻呼叫 onSettled(得獎紀錄代號)，頁面才把這筆放進得獎名單。
  */
-export default function DrawStage({ draw, playerMap, big = false, onSettled }) {
+export default function DrawStage({ draw, playerMap, prizePhotos, big = false, onSettled }) {
   const prize = currentPrize(draw);
+  const prizePhoto = prize && prizePhotos?.get(prize.id);
   const winner = stageWinner(draw);
   const phase = draw.phase;
   const open = Boolean(draw.open);
   const spinning = open && phase === DRAW_PHASE.spinning;
   const revealKey = open && phase === DRAW_PHASE.revealed && winner ? winner.id : null;
   const won = winner && playerMap.get(winner.playerId);
+  // 選好獎項、還沒開抽：先「預告」這個獎項（大圖、名稱、數量），不放輪盤；主持人按開抽才換成輪盤。
+  // 只看文件裡的階段，所以每支手機、大螢幕同時切換，不用另外同步
+  const teaser = open && Boolean(prize) && phase === DRAW_PHASE.idle && prizeLeft(draw, prize) > 0; // 已經抽完的獎項不預告
 
   // 輪盤上的人：現場名單裡還抽得到的人。一人限中一次時，剛抽出的得主已經不在「抽得到」裡了，要補回來，
   // 不然「開抽」時與「揭曉」時輪盤的格數不一樣、停的位置就對不上
@@ -110,6 +133,16 @@ export default function DrawStage({ draw, playerMap, big = false, onSettled }) {
       </div>
     );
     status = spinning ? '抽獎中…' : '輪盤慢下來了…';
+  } else if (teaser) {
+    const left = prizeLeft(draw, prize);
+    info = (
+      <div className="draw-teaser" key={prize.id}>
+        <small>接下來要抽</small>
+        <FitText className="draw-name" text={prize.name} />
+        <div className="draw-sub">共 {prize.qty} 個{left < prize.qty && <>，還剩 <span className="num">{left}</span> 個</>}</div>
+      </div>
+    );
+    status = '準備抽獎…';
   } else {
     info = <div className="draw-name idle">？</div>;
     status = !prize ? '等主持人選獎項' : '準備抽獎…';
@@ -120,6 +153,7 @@ export default function DrawStage({ draw, playerMap, big = false, onSettled }) {
       <div className="draw-prize">
         {prize && open ? (
           <>
+            {prizePhoto && !teaser && <PrizeThumb src={prizePhoto} name={prize.name} />}
             <span>獎項</span>
             <b>{prize.name}</b>
             <small className="num">{shown}/{prize.qty}</small>
@@ -127,7 +161,8 @@ export default function DrawStage({ draw, playerMap, big = false, onSettled }) {
         ) : <span>{draw.title}</span>}
       </div>
       <div className="draw-main">
-        {open && players.length > 0 && (
+        {teaser && prizePhoto && <img className="teaser-pic" key={prize.id} src={prizePhoto} alt={prize.name} />}
+        {open && !teaser && players.length > 0 && (
           <RouletteWheel pockets={pockets} spinning={spinning} reveal={reveal} hit={hit} onAim={setAimIdx} onSettled={settle} />
         )}
         <div className="draw-info">{info}</div>

@@ -1,10 +1,13 @@
-import { useState } from 'react';
-import { createDraw, updateDraw } from '../lib/actions';
+import { useRef, useState } from 'react';
+import { createDraw, savePrizePhotos, updateDraw } from '../lib/actions';
 import { EVENT_TYPE } from '../lib/constants';
 import { md, todayISO } from '../lib/dates';
 import { drawnCount, newId } from '../lib/draw';
+import { imageToPrizeDataUrl } from '../lib/image';
+import { usePrizePhotos } from '../hooks/usePrizePhotos';
 import { useTeamData } from '../hooks/useTeamData';
 import { useToast } from '../hooks/useToast';
+import CropSheet from './CropSheet';
 import Sheet from './Sheet';
 
 // 現場名單的來源：選項值 'all' ＝全部球員，其他是聚會活動的 id（用那場回覆「會到」「會遲到」的人）
@@ -30,6 +33,33 @@ export default function DrawSheet({ draw, onClose, onSaved }) {
   ));
   const [err, setErr] = useState('');
   const [saving, setSaving] = useState(false);
+  // 獎項圖：已存的（photos，晚一點才載入）加上這次編輯的（edits：key → 新圖的資料網址，null＝移除）。
+  // 只記有改的，這樣已存的圖晚到也不會蓋掉使用者剛選的
+  const photos = usePrizePhotos(draw?.id);
+  const [edits, setEdits] = useState({});
+  const fileRef = useRef(null);
+  const pickKey = useRef(null); // 正在幫哪個獎項選圖
+  const [cropFile, setCropFile] = useState(null); // 選好、等著裁切的圖
+  const picOf = (p) => (p.key in edits ? edits[p.key] : photos.get(p.id)) || '';
+
+  function pickPhoto(e) {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // 讓同一張圖可以再選一次
+    if (file) setCropFile(file);
+  }
+
+  // 失敗要丟出去，CropSheet 才會留著讓人再試
+  async function cropPhoto(area) {
+    try {
+      const url = await imageToPrizeDataUrl(cropFile, area);
+      setEdits((m) => ({ ...m, [pickKey.current]: url }));
+      setErr('');
+    } catch (error) {
+      console.error(error);
+      toast('這張圖無法使用，請換一張');
+      throw error;
+    }
+  }
 
   const setPrize = (key, field) => (e) => setPrizes((arr) => arr.map((p) => (p.key === key ? { ...p, [field]: e.target.value } : p)));
   const removePrize = (key) => setPrizes((arr) => arr.filter((p) => p.key !== key));
@@ -37,7 +67,7 @@ export default function DrawSheet({ draw, onClose, onSaved }) {
 
   async function submit() {
     const t = title.trim();
-    const list = prizes.map((p) => ({ id: p.id || newId(), name: p.name.trim(), qty: Number(p.qty), drawn: drawn(p) })).filter((p) => p.name);
+    const list = prizes.map((p) => ({ key: p.key, id: p.id || newId(), name: p.name.trim(), qty: Number(p.qty), drawn: drawn(p) })).filter((p) => p.name);
     const problem = !t ? '請填寫標題'
       : !list.length ? '請至少填一個獎項'
         : list.some((p) => !Number.isInteger(p.qty) || p.qty < 1) ? '數量要是 1 以上的整數'
@@ -50,18 +80,31 @@ export default function DrawSheet({ draw, onClose, onSaved }) {
     setErr('');
     setSaving(true);
     const clean = list.map(({ id, name, qty }) => ({ id, name, qty }));
+    // 獎項圖的異動：有選新圖的寫入；移除的、以及整個獎項被刪掉的，把舊圖刪掉
+    const set = {};
+    const remove = [];
+    list.forEach((p) => {
+      const e = edits[p.key];
+      if (e) set[p.id] = e;
+      else if (e === null && photos.has(p.id)) remove.push(p.id);
+    });
+    (draw?.prizes || []).forEach((old) => { if (!list.some((p) => p.id === old.id) && photos.has(old.id)) remove.push(old.id); });
     try {
+      let drawId = draw?.id;
       if (draw) {
         // 回傳寫入後的狀態，抽獎頁先用這份（即時連線卡住時，畫面才不會停在舊的獎項設定，見 actions.js 的 mutateDraw）
         const next = await updateDraw(draw.id, { title: t, prizes: clean, oncePerPerson: once });
         if (next) onSaved?.(next);
       } else {
-        await createDraw({
+        drawId = await createDraw({
           title: t, prizes: clean, oncePerPerson: once,
           eventId: source === ALL ? null : source, playerIds: players.map((p) => p.id),
         });
       }
-      toast(draw ? '已儲存' : '已建立抽獎');
+      // 獎項設定已經存好了；圖片另外寫，失敗時不要讓人重按「儲存」（新增會變成建立兩份抽獎），改成提示去重傳
+      let photoFailed = false;
+      try { await savePrizePhotos(drawId, { set, remove }); } catch (error) { console.error(error); photoFailed = true; }
+      toast(photoFailed ? '獎項已儲存，但圖片沒存成功，請再開一次「獎項設定」重傳' : draw ? '已儲存' : '已建立抽獎');
       onClose();
     } catch (error) {
       console.error(error);
@@ -88,11 +131,19 @@ export default function DrawSheet({ draw, onClose, onSaved }) {
                 <input className="qty" type="number" inputMode="numeric" min="1" value={p.qty} onChange={setPrize(p.key, 'qty')} aria-label={`獎項 ${i + 1} 數量`} />
                 <button type="button" className="btn small ghost" onClick={() => removePrize(p.key)} disabled={drawn(p) > 0} aria-label={`刪除獎項 ${i + 1}`}>✕</button>
               </div>
+              <div className="prize-pic">
+                {picOf(p) ? <img src={picOf(p)} alt={`獎項 ${i + 1} 圖片預覽`} /> : <div className="empty">沒有圖</div>}
+                <button type="button" className="btn small ghost" onClick={() => { pickKey.current = p.key; fileRef.current?.click(); }}>
+                  {picOf(p) ? '換圖片' : '加圖片'}
+                </button>
+                {picOf(p) && <button type="button" className="btn small ghost" onClick={() => setEdits((m) => ({ ...m, [p.key]: null }))}>移除圖片</button>}
+              </div>
               {drawn(p) > 0 && <p className="hint" style={{ marginTop: -4, marginBottom: 8 }}>已經抽出 {drawn(p)} 位，不能刪除。</p>}
             </div>
           ))}
+          <input ref={fileRef} type="file" accept="image/*" hidden onChange={pickPhoto} />
           <button type="button" className="btn small ghost" onClick={() => setPrizes((arr) => [...arr, { key: newId(), id: null, name: '', qty: '1' }])}>＋ 新增獎項</button>
-          <p className="hint">數量大於 1 的獎項，會一位一位抽。</p>
+          <p className="hint">數量大於 1 的獎項，會一位一位抽。圖片選填，抽到這個獎項時會顯示在舞台上方。</p>
         </div>
 
         <label className="check">
@@ -114,6 +165,9 @@ export default function DrawSheet({ draw, onClose, onSaved }) {
         {err && <div className="err">{err}</div>}
         <button className="btn" onClick={submit} disabled={saving}>{saving ? '儲存中…' : draw ? '儲存' : '建立抽獎'}</button>
       </div>
+      {cropFile && (
+        <CropSheet file={cropFile} title="調整圖片" aspect={4 / 3} onConfirm={cropPhoto} onClose={() => setCropFile(null)} />
+      )}
     </Sheet>
   );
 }

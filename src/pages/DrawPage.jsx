@@ -9,6 +9,7 @@ import {
 } from '../lib/draw';
 import { useAuth } from '../hooks/useAuth';
 import { useResyncOnResume, useWakeLock } from '../hooks/useDrawLive';
+import { usePrizePhotos } from '../hooks/usePrizePhotos';
 import { useTeamData } from '../hooks/useTeamData';
 import { useToast } from '../hooks/useToast';
 import Avatar from '../components/Avatar';
@@ -42,6 +43,7 @@ export default function DrawPage() {
   const [mine, setMine] = useState(null);
 
   useResyncOnResume();
+  const prizePhotos = usePrizePhotos(live?.id); // 獎項圖（裝飾，載入慢就先沒有圖）
 
   // 伺服器確認過至少一次才顯示內容。只看 loading 擋不住：快取裡若有上一輪的文件，Firestore 會立刻交出它，
   // 那會是上一輪的舊結果（例如上次的得主）。確認過之後若連線又斷了，就保留最後的畫面、另外標示「連線中斷」，不要整個換成「同步中」
@@ -112,8 +114,8 @@ export default function DrawPage() {
       </div>
       {/* 開著大螢幕時，這裡的輪盤先收起來（兩個輪盤同時轉很耗電，大螢幕蓋住了也看不到） */}
       {screen
-        ? <DrawScreen draw={draw} onClose={() => setScreen(false)} onSettled={setSettledId} />
-        : <DrawStage draw={draw} playerMap={playerMap} onSettled={setSettledId} />}
+        ? <DrawScreen draw={draw} prizePhotos={prizePhotos} onClose={() => setScreen(false)} onSettled={setSettledId} />
+        : <DrawStage draw={draw} playerMap={playerMap} prizePhotos={prizePhotos} onSettled={setSettledId} />}
       {admin && <DrawControls draw={draw} stopping={stopping} onApplied={setMine} />}
       <WinnerList draw={listDraw} admin={admin} onApplied={setMine} />
     </>

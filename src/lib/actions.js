@@ -256,4 +256,24 @@ export const resetDraw = (drawId) => mutateDraw(drawId, (d) => {
   return { winners: [], ...idleStage };
 });
 
-export const deleteDraw = (drawId) => deleteDoc(drawRef(drawId));
+// 獎項圖放在 prizePhotos（文件 ID ＝ 獎項 id）；set：{ 獎項id: 圖片資料網址 }，remove：[獎項id]。
+// 跟抽獎文件分開寫：圖片寫失敗時，獎項設定已經存好，由呼叫的人提示重傳
+const prizePhotoRef = (prizeId) => doc(db, COL.prizePhotos, prizeId);
+
+export async function savePrizePhotos(drawId, { set = {}, remove = [] }) {
+  const entries = Object.entries(set);
+  if (!entries.length && !remove.length) return;
+  const batch = writeBatch(db);
+  entries.forEach(([prizeId, dataUrl]) => batch.set(prizePhotoRef(prizeId), { drawId, dataUrl, updatedAt: serverTimestamp() }));
+  remove.forEach((prizeId) => batch.delete(prizePhotoRef(prizeId)));
+  await batch.commit();
+}
+
+// 刪除抽獎時，獎項圖一起刪（用 drawId 查，之前改掉、刪掉的獎項留下的圖也一併清掉）
+export async function deleteDraw(drawId) {
+  const snap = await getDocs(query(collection(db, COL.prizePhotos), where('drawId', '==', drawId)));
+  const batch = writeBatch(db);
+  snap.forEach((d) => batch.delete(d.ref));
+  batch.delete(drawRef(drawId));
+  await batch.commit();
+}

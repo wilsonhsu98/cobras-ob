@@ -8,6 +8,7 @@ export const COL = {
   bagPhotos: 'bagPhotos',
   handoffs: 'handoffs',
   draws: 'draws',
+  prizePhotos: 'prizePhotos',
   lineBindings: 'lineBindings',
 };
 
