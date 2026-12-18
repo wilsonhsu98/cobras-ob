@@ -26,7 +26,7 @@ export function buildAnnouncement(event, attendance, players, link, bags = [], g
       const risk = need.filter((b) => bagState(b, byPlayer, playerMap) === 'no');
       if (risk.length) lines.push(`⚠️ ${risk.map((b) => b.name).join('、')}的保管人不會到，請先轉交給會到的人`);
     }
-    const c = countRsvp(attendance, players.length);
+    const c = countRsvp(attendance, players);
     let s = `目前會到 ${c.coming} 人${c.late ? `（其中 ${c.late} 人會遲到）` : ''}，還有 ${c.none} 位沒回覆`;
     if (BATTERY_CHECK_TYPES.includes(event.type)) { // 壘球、聚會不看投手、捕手
       const cv = coverage(attendance, players);

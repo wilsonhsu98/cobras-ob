@@ -4,7 +4,7 @@ import { downloadIcs, googleCalendarUrl } from '../lib/calendar';
 import { dowLabel, isPastEvent, md } from '../lib/dates';
 import { GATHER_LEAD } from '../lib/gather';
 import { liffUrl, openExternal } from '../lib/liff';
-import { countRsvp, coverage } from '../lib/stats';
+import { countRsvp, coverage, mustRespond } from '../lib/stats';
 import { useAuth } from '../hooks/useAuth';
 import { useEventAttendance } from '../hooks/useEventAttendance';
 import { useTeamData } from '../hooks/useTeamData';
@@ -62,7 +62,7 @@ function EventBody({ event, slide }) {
   const gather = !past && gatherOf(event); // 當天該場地的第一場比賽才有
   const rain = event.status === 'rain';
   const byPlayer = new Map(attendance.map((a) => [a.playerId, a]));
-  const c = countRsvp(attendance, players.length);
+  const c = countRsvp(attendance, players);
   const cv = coverage(attendance, players);
   const need = minPlayers(event.type);
   // 出席名單還沒收到第一批資料時先不畫：不然剛切過來會閃一下「全部尚未回覆」
@@ -162,8 +162,8 @@ function EventBody({ event, slide }) {
                 );
               })}
               {(() => {
-                // 沒回覆，或舊資料裡殘留已移除的選項（例如「未定」），都算尚未回覆
-                const list = players.filter((p) => !RSVP_LABEL[byPlayer.get(p.id)?.rsvp]);
+                // 沒回覆，或舊資料裡殘留已移除的選項（例如「未定」），都算尚未回覆；教練不用回覆，沒回覆就不列
+                const list = players.filter((p) => mustRespond(p) && !RSVP_LABEL[byPlayer.get(p.id)?.rsvp]);
                 return (
                   <>
                     <div className="grp">尚未回覆（{list.length}）</div>

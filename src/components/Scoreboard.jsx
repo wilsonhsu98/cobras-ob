@@ -13,7 +13,7 @@ export default function Scoreboard({ event, dayEvents = [event], onOpen }) {
   const { players, me, myAttendance, gatherOf } = useTeamData();
   const gather = gatherOf(event); // 當天該場地的第一場比賽才有；練球、後面的場次是 null
   const { data: attendance, loading, fromCache, error } = useEventAttendance(event.id);
-  const c = countRsvp(attendance, players.length);
+  const c = countRsvp(attendance, players);
   const rain = event.status === 'rain';
   // 伺服器還沒確認（或讀取失敗）時顯示「–」。不能只看 loading：快取裡若已有別的 query 載入的
   // 「我自己的那一筆」，Firestore 會立刻交出只含這一筆的部分結果（例如 0／0／1／37），再過一陣子才變成真的數字

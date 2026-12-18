@@ -1,5 +1,6 @@
 import { RSVP, RSVP_LABEL } from '../lib/constants';
 import { dowLabel, md } from '../lib/dates';
+import { mustRespond } from '../lib/stats';
 import EventTitle from './EventTitle';
 import Sheet from './Sheet';
 
@@ -21,12 +22,13 @@ export default function LineupSheet({ event, players, attendance, onClose }) {
     { key: RSVP.late, title: RSVP_LABEL[RSVP.late] },
     { key: RSVP.no, title: RSVP_LABEL[RSVP.no] },
     { key: 'none', title: '尚未回覆' },
-  ].map((g) => ({ ...g, list: players.filter((p) => groupOf(p) === g.key) }));
+  // 教練不用回覆：沒回覆就不列在「尚未回覆」，回覆了就照常列在對應的組別
+  ].map((g) => ({ ...g, list: players.filter((p) => groupOf(p) === g.key && (g.key !== 'none' || mustRespond(p))) }));
 
   const head = (
     <div className="full-title">
       <strong><EventTitle event={event} /></strong>
-      <small>{md(event.date)}（{dowLabel(event.date)}）{event.start}　共 {players.length} 人</small>
+      <small>{md(event.date)}（{dowLabel(event.date)}）{event.start}　共 {groups.reduce((n, g) => n + g.list.length, 0)} 人</small>
     </div>
   );
 

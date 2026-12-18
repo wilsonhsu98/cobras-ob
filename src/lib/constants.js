@@ -45,7 +45,8 @@ export const DEFAULT_JERSEY = '練習衣'; // 新增活動時的預設（不要�
 
 // 管理職：有任何一個就有管理權限（players.isAdmin），各職務的權限完全相同，差別只在標示身分。
 // 每個職務可以有多人，一人一個職務。「卸任管理」是已經卸任、但仍保有管理權限的人
-export const ADMIN_ROLES = ['隊長', '副隊長', '總務', '教練', '卸任管理'];
+export const COACH_ROLE = '教練'; // 教練不用回覆出席，見 lib/stats.js 的 mustRespond
+export const ADMIN_ROLES = ['隊長', '副隊長', '總務', COACH_ROLE, '卸任管理'];
 
 export const EVENT_STATUS = { on: 'on', rain: 'rain' };
 
