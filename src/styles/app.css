@@ -558,3 +558,128 @@ a.btn { text-decoration: none; } /* 用 <Link> 當按鈕時不要有底線 */
 .draw-stage.big .draw-sub { font-size: clamp(22px, 4vmin, 44px); }
 .draw-stage.big .draw-sub .num { font-size: clamp(28px, 5vmin, 56px); }
 .draw-stage.big .draw-status { font-size: clamp(18px, 3vmin, 32px); }
+
+/* ── 分隊選秀（/draft）與分隊頁籤（/squad）── */
+/* 隊名標籤：兩隊長得一樣、靠隊名文字分辨（不用顏色分隊） */
+.chip.team { background: var(--surface-2); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink-2); margin: 0; }
+.chip.team.lg { font-size: 17px; padding: 3px 14px; }
+.chip.team.on-card { margin: 6px 4px 0 0; }
+.team-form { padding-bottom: 8px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+
+/* 舞台沿用抽獎舞台的樣式，只是沒有輪盤，不用撐那麼高 */
+.draw-stage.draft-stage { min-height: 0; }
+.draft-stage .draw-main { padding: 12px 0 4px; }
+.draft-stage .draw-info { min-height: 96px; }
+.draft-to { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 17px; color: var(--board-dim); }
+.draft-stage .draw-sub .done-team { display: inline-block; margin: 4px 8px 0; }
+.draft-turn { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; font-size: 20px; font-weight: 900; color: var(--board-ink); animation: draw-pop .4s cubic-bezier(.2, 1.4, .4, 1); }
+.draft-turn small { flex-basis: 100%; font-size: 15px; font-weight: 700; color: var(--board-dim); }
+@media (prefers-reduced-motion: reduce) { .draft-turn { animation: none; } }
+
+/* 兩隊名單並排：隊長在最前面，最新一手有底色；輪到的那隊多一圈橘框與「▶ 輪到」文字 */
+.draft-teams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; align-items: start; }
+.dteam { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 10px 8px; min-width: 0; }
+.dteam.on-turn { box-shadow: 0 0 0 3px var(--accent); }
+.dteam-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.dteam-head .num { font-size: 28px; line-height: 1; color: var(--ink-2); }
+.dteam-turn { font-size: 13px; font-weight: 700; color: var(--accent-text); margin-top: 2px; }
+.dteam ol { list-style: none; margin: 6px 0 0; padding: 0; }
+.dteam li { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 5px 0; border-top: 1px solid var(--line); font-size: 16px; }
+.dteam li.none { color: var(--ink-2); font-size: 14px; }
+.dteam li .avatar { position: static; border: 0; flex: none; }
+.dteam li b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dteam li .tag { margin: 0; flex: none; }
+.dteam li.latest { background: var(--accent-soft); border-radius: 8px; margin: 0 -6px; padding-left: 6px; padding-right: 6px; animation: draw-pop .4s cubic-bezier(.2, 1.4, .4, 1); }
+.dteam-need { margin-top: 6px; font-size: 13px; color: var(--ink-2); }
+.dteam-need .lack { color: var(--danger); }
+@media (prefers-reduced-motion: reduce) { .dteam li.latest { animation: none; } }
+
+/* 還沒被選的人：管理者整列都能點（點選後在固定的大按鈕送出） */
+.dpool-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 8px 0; background: none; border: 0; border-bottom: 1px solid var(--line); text-align: left; color: inherit; }
+.dpool-row:last-child { border-bottom: 0; }
+button.dpool-row { cursor: pointer; }
+.dpool-row[aria-pressed="true"] { background: var(--accent-soft); margin: 0 -14px; padding: 8px 14px; border-radius: 10px; box-shadow: inset 0 0 0 2px var(--accent); }
+.dpool-row .avatar, .move-row .avatar, .srow .avatar { position: static; border: 0; flex: none; }
+.dpool-row .chip { flex: none; margin: 0; }
+.dpool-row .who small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.move-row { display: flex; align-items: center; gap: 12px; min-height: 60px; border-bottom: 1px solid var(--line); }
+.move-row:last-child { border-bottom: 0; }
+.move-row select { flex: none; width: 8.5em; height: 44px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); padding: 6px 8px; font-size: 16px; font-weight: 700; }
+.move-row .chip { flex: none; }
+
+/* 分隊頁籤：每隊一張卡，上緣用隊色；名單每列整列可點（開球員視窗） */
+/* 分隊戰績計分板（SquadRecord.jsx）：兩隊並排，棒球、壘球、合計各一列 */
+.squad-record { margin-top: 12px; padding: 12px 14px; }
+.squad-record table { width: 100%; border-collapse: collapse; text-align: center; }
+.squad-record thead th { font-size: 17px; font-weight: 700; padding: 0 4px 8px; }
+.squad-record tbody th { width: 3.4em; text-align: left; font-size: 15px; font-weight: 700; color: var(--ink-2); }
+.squad-record td { font-size: 28px; padding: 6px 4px; border-top: 1px solid var(--line); }
+.squad-record tbody th { border-top: 1px solid var(--line); }
+.squad-record tr.total th, .squad-record tr.total td { border-top: 2px solid var(--ink-2); }
+.squad-record tr.total td { color: var(--accent-text); } /* 三列字級一樣大，數字格才會上下對齊；合計靠顏色與粗線區分 */
+.squad-record td { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.squad-record .rs + .rs { margin-left: .1em; }
+.squad-record table.dense td { font-size: 22px; }
+.squad-record tbody th { white-space: nowrap; }
+@media (max-width: 350px) { .squad-record table.dense td { font-size: 19px; } }
+.game-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 8px 10px; background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; text-align: left; color: inherit; font-size: 16px; }
+.game-row:first-child { border-top-color: transparent; }
+.game-row.on { background: var(--accent-soft); border-top-color: transparent; border-radius: 10px; }
+.game-row.on + .game-row { border-top-color: transparent; }
+.game-row .when { flex: none; min-width: 5.6em; display: grid; line-height: 1.25; font-weight: 700; }
+.game-row .when small { font-size: 13px; font-weight: 500; color: var(--ink-2); }
+.game-row .sc { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 4px; }
+.game-row .sc b { font-size: 22px; }
+.game-row .sc small { flex-basis: 100%; font-size: 13px; color: var(--ink-2); }
+.game-row .go { flex: none; font-size: 13px; color: var(--accent-text); font-weight: 700; }
+.sr-toggle { width: 100%; margin-top: 10px; }
+.sr-games { list-style: none; margin: 10px 0 0; padding: 0; }
+.sr-games li { padding: 8px 0; border-top: 1px solid var(--line); }
+.sr-when { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); }
+.sr-when .chip { margin: 0; }
+.sr-score { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-top: 2px; font-size: 17px; }
+.sr-score b { font-size: 24px; }
+.sr-score .win { font-weight: 700; }
+.sr-score small { margin-left: auto; font-size: 13px; color: var(--ink-2); }
+.sr-score.none { color: var(--ink-2); }
+.squad-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; align-items: start; }
+.squad-team { margin: 0; padding: 12px 10px 6px; min-width: 0; }
+.squad-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.squad-head .chip { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.squad-head .num { flex: none; font-size: 28px; line-height: 1; color: var(--ink-2); }
+.squad-head .num small { font-size: 13px; font-family: inherit; font-weight: 500; }
+.srow { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 52px; padding: 6px 0; background: none; border: 0; border-top: 1px solid var(--line); text-align: left; color: inherit; }
+.srow .who { flex: 1; min-width: 0; }
+.srow .who b { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; font-size: 16px; }
+.srow .who small { display: block; }
+.srow .nw { white-space: nowrap; } /* 兩欄很窄，位置多的人換行，不用刪節號蓋掉資訊 */
+.srow .tag { margin: 0; }
+
+/* 大螢幕：名單放在黑底上，字放大（用 vmin，橫的投影機與直的手機都放得下） */
+.draft-teams.big { gap: 16px; margin-top: 18px; }
+.draw-screen .dteam { background: #1b1612; color: var(--board-ink); border-color: var(--board-edge); }
+.draw-screen .dteam li { border-top-color: var(--board-edge); font-size: clamp(18px, 3.2vmin, 38px); padding: 6px 0; }
+.draw-screen .dteam-head .num { font-size: clamp(30px, 6vmin, 64px); color: var(--board-dim); }
+.draw-screen .dteam-turn, .draw-screen .dteam-need { font-size: clamp(14px, 2.4vmin, 28px); }
+.draw-screen .dteam-turn { color: var(--bulb); }
+.draw-screen .dteam-need { color: var(--board-dim); }
+.draw-screen .dteam li.latest { background: rgba(255,154,60,.22); }
+.draw-screen .chip.team.lg { font-size: clamp(18px, 3.6vmin, 40px); padding: 3px 18px; }
+.draft-stage.big { min-height: 0; margin-top: 8px; padding: 22px 28px 24px; }
+.draft-stage.big .draft-turn { font-size: clamp(22px, 4.5vmin, 54px); gap: 14px; }
+.draft-stage.big .draft-turn small { font-size: clamp(16px, 3vmin, 34px); }
+.draft-stage.big .draft-to { font-size: clamp(18px, 3.4vmin, 40px); }
+/* 橫的螢幕（投影機、電視）：舞台在左、兩隊名單在右（每隊最多十幾人，要整個放得進一個畫面）；直的手機就是上下疊 */
+.draft-screen-grid { display: grid; gap: 16px; }
+@media (orientation: landscape) {
+  .draft-screen-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); align-items: start; margin-top: 12px; }
+  .draft-screen-grid .draft-stage.big { margin-top: 0; padding: 18px 20px 20px; }
+  .draft-screen-grid .draft-teams.big { margin-top: 0; gap: 12px; }
+  .draft-screen-grid .draw-screen .dteam li, .draw-screen .draft-screen-grid .dteam li { font-size: clamp(15px, 2.5vmin, 34px); padding: 4px 0; }
+  .draw-screen .draft-screen-grid .draft-stage.big .draw-name { font-size: clamp(48px, 13vmin, 180px); }
+  .draw-screen .draft-screen-grid .draft-stage.big .draw-info { min-height: clamp(100px, 14vmin, 200px); }
+  .draw-screen .draft-screen-grid .draft-stage.big .draw-win { gap: 1vmin; }
+  /* 名單超過 7 人就分兩欄，每隊最多 15 人也放得進 720p 的畫面（單欄要超出 130px） */
+  .draw-screen .dteam ol.many { columns: 2; column-gap: 10px; }
+  .draw-screen .dteam ol.many li { break-inside: avoid; }
+}

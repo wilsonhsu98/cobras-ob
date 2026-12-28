@@ -1,5 +1,7 @@
 import { NavLink, matchPath, useLocation } from 'react-router-dom';
+import { DRAFT_STATUS } from '../lib/constants';
 import { useAuth } from '../hooks/useAuth';
+import { useTeamData } from '../hooks/useTeamData';
 
 const Icon = ({ d }) => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
@@ -23,6 +25,8 @@ const CROSSED_BATS = (
 const TABS = [
   { to: '/', label: '賽程', icon: <><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M3 10h18M8 3v4M16 3v4" /></> },
   { to: '/roster', label: '點將錄', icon: <><rect x="4" y="3" width="16" height="18" rx="3" /><circle cx="12" cy="10" r="3" /><path d="M8 17c1-2 2.4-3 4-3s3 1 4 3" /></> },
+  // 分隊：獎盃（名單與戰績）。有選秀開始之後才出現，免得沒用到的時候多佔一格
+  { to: '/squad', label: '分隊', squad: true, icon: <><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z" /><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3" /></> },
   { to: '/gear', label: '球具', icon: CROSSED_BATS },
   { to: '/admin', label: '管理', admin: true, icon: <><path d={COG} /><circle cx="12" cy="12" r="2.8" /></> },
 ];
@@ -30,7 +34,9 @@ const TABS = [
 export default function TabBar() {
   const { admin } = useAuth();
   const { pathname } = useLocation();
-  const tabs = TABS.filter((t) => !t.admin || admin);
+  const { drafts } = useTeamData();
+  const hasSquad = drafts.some((d) => d.status !== DRAFT_STATUS.setup);
+  const tabs = TABS.filter((t) => (!t.admin || admin) && (!t.squad || hasSquad));
   // 橘色的標示條整列只有一條，換頁時用 CSS 轉場滑到目標那格（跟外觀切換的圓點同樣做法）；不在任何一格上就不顯示
   const current = tabs.findIndex((t) => matchPath({ path: t.to, end: t.to === '/' }, pathname));
   return (

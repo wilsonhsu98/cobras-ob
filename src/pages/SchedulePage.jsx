@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { hasEnded, isPastEvent, parseISO } from '../lib/dates';
 import { useTeamData } from '../hooks/useTeamData';
 import { useMinuteTick } from '../hooks/useMinuteTick';
+import DraftBanner from '../components/DraftBanner';
 import DrawBanner from '../components/DrawBanner';
 import Scoreboard from '../components/Scoreboard';
 import EventRow from '../components/EventRow';
@@ -39,6 +40,7 @@ export default function SchedulePage() {
   return (
     <>
       <DrawBanner />
+      <DraftBanner />
       {next
         ? <Scoreboard event={next} dayEvents={dayEvents} onOpen={setOpenId} />
         : <div className="notice">目前沒有安排活動。管理者可以到「管理」新增。</div>}

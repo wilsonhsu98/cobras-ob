@@ -9,8 +9,19 @@ export const COL = {
   handoffs: 'handoffs',
   draws: 'draws',
   prizePhotos: 'prizePhotos',
+  drafts: 'drafts',
   lineBindings: 'lineBindings',
 };
+
+// 分隊選秀的狀態：setup＝還在設定（隊長、選秀名單），大家看不到入口；live＝選秀進行中；done＝選完了，分隊名單生效
+export const DRAFT_STATUS = { setup: 'setup', live: 'live', done: 'done' };
+
+// 新增選秀時兩隊的預設隊名（不用顏色分隊，隊名可以自己改）
+export const DEFAULT_TEAMS = [
+  { id: 't1', name: 'A隊', captainId: '' },
+  { id: 't2', name: 'B隊', captainId: '' },
+];
+export const CAPTAIN_ROLE = '副隊長'; // 新增選秀時，預設由副隊長當兩隊的隊長
 
 // 尾牙抽獎的舞台階段：idle＝還沒抽（等主持人選獎項、按開抽）、spinning＝抽獎中（大家的手機各自播名字跳動的動畫）、
 // revealed＝已揭曉（得主寫在文件裡）。每一輪只寫兩次：開抽、揭曉，不靠時間戳記對齊，所以不受各手機時鐘誤差影響

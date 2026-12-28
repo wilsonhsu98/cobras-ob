@@ -12,6 +12,8 @@ import RosterPage from './pages/RosterPage';
 import GearPage from './pages/GearPage';
 import AdminPage from './pages/AdminPage';
 import DrawPage from './pages/DrawPage';
+import DraftPage from './pages/DraftPage';
+import SquadPage from './pages/SquadPage';
 import BindPage from './pages/BindPage';
 
 export default function App() {
@@ -66,6 +68,8 @@ function Shell() {
           <Route path="/gear" element={<GearPage />} />
           <Route path="/admin" element={<AdminPage />} />
           <Route path="/draw" element={<DrawPage />} />
+          <Route path="/draft" element={<DraftPage />} />
+          <Route path="/squad" element={<SquadPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

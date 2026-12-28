@@ -284,6 +284,25 @@ async function main() {
     console.log(`✓ 尾牙抽獎 1 份（獎項 ${prizes.length} 項）`);
   }
 
+  // Emulator 限定：先建好一份「設定中」的分隊選秀（兩位副隊長當隊長；名單是其他人，教練不進名單，用來測「補分隊」）
+  if (EMULATOR) {
+    const captains = players.filter((p) => p.role === '副隊長').slice(0, 2);
+    if (captains.length === 2) {
+      const capIds = captains.map((p) => p.id);
+      const pool = players.filter((p) => !capIds.includes(p.id) && p.role !== '教練').map((p) => p.id);
+      writer.set(db.doc('drafts/dr001'), {
+        title: `${Number(todayISO().slice(0, 4)) + 1} 分隊選秀`, year: String(Number(todayISO().slice(0, 4)) + 1),
+        teams: [
+          { id: 't1', name: 'A隊', captainId: capIds[0] },
+          { id: 't2', name: 'B隊', captainId: capIds[1] },
+        ],
+        pool, status: 'setup', firstTeamId: null, picks: [], moves: [], rev: 0,
+        createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
+      });
+      console.log(`✓ 分隊選秀 1 份（隊長 ${captains.map((p) => p.nick).join('、')}，名單 ${pool.length} 人）`);
+    }
+  }
+
   await writer.close();
   console.log('完成！');
 }

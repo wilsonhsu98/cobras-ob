@@ -4,9 +4,11 @@ import {
   setDoc, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 import { db } from './firebase';
-import { ATTEND_RSVPS, COL, DRAW_PHASE } from './constants';
+import { ATTEND_RSVPS, COL, DRAFT_STATUS, DRAW_PHASE } from './constants';
 import { addDays, dateKey, parseISO, toISO } from './dates';
 import { currentPrize, eligibleIds, newId, prizeLeft, randomIndex, startProblem } from './draw';
+import { gameProblem as squadGameProblem } from './squad';
+import { captainIds, normalizeDraft, pickPatch, startProblem as draftStartProblem, teamIdOf, undoPatch } from './draft';
 
 // ── 出席 ──
 const attendanceRef = (eventId, playerId) => doc(db, COL.events, eventId, COL.attendance, playerId);
@@ -162,21 +164,25 @@ const drawRef = (drawId) => doc(db, COL.draws, drawId);
 // transaction 走獨立的直接請求、不經過即時連線，也不會先套用在本機。手機鎖螢幕或切背景回來後，
 // 即時連線常會卡住：操作其實成功了（別台裝置看得到），這支手機的畫面卻不會變，看起來就是「按了沒反應」。
 // 所以每次寫入都把 rev 加 1，並把結果回傳給呼叫的人，主持人的畫面先用這份，等監聽追上 rev 再換回去
-async function mutateDraw(drawId, fn) {
+// （選秀 drafts 用同一套，見下面的 mutateDraft）
+async function mutateDoc(col, id, notFound, fn, normalize = (d) => d) {
+  const ref = doc(db, col, id);
   let next = null;
   await runTransaction(db, async (tx) => {
     next = null; // 交易衝突時會整個重跑，只留最後成功的那一次
-    const snap = await tx.get(drawRef(drawId));
-    if (!snap.exists()) throw new Error('找不到這場抽獎');
-    const cur = { id: drawId, ...snap.data() };
+    const snap = await tx.get(ref);
+    if (!snap.exists()) throw new Error(notFound);
+    const cur = normalize({ id, ...snap.data() });
     const patch = fn(cur);
     if (!patch) return;
     const rev = (cur.rev ?? 0) + 1;
-    tx.update(drawRef(drawId), { ...patch, rev, updatedAt: serverTimestamp() });
+    tx.update(ref, { ...patch, rev, updatedAt: serverTimestamp() });
     next = { ...cur, ...patch, rev };
   });
   return next;
 }
+
+const mutateDraw = (drawId, fn) => mutateDoc(COL.draws, drawId, '找不到這場抽獎', fn);
 
 const idleStage = { phase: DRAW_PHASE.idle, winnerEntryId: null };
 
@@ -277,3 +283,91 @@ export async function deleteDraw(drawId) {
   batch.delete(drawRef(drawId));
   await batch.commit();
 }
+
+// ── 分隊選秀（管理者）──
+// 跟尾牙抽獎同一套做法：狀態都在一份 drafts 文件裡，大家的手機用 onSnapshot 看同一份；
+// 會改到選秀紀錄的動作都用 transaction 讀最新的文件再寫（兩位管理者同時按只會有一個成功），
+// 並回傳寫入後的完整文件，主持人的畫面先用這份（見上面 mutateDoc 的說明）。
+// 規則（輪到誰、能不能選）在 lib/draft.js，畫面與這裡共用同一份
+const draftRef = (draftId) => doc(db, COL.drafts, draftId);
+const mutateDraft = (draftId, fn) => mutateDoc(COL.drafts, draftId, '找不到這場選秀', fn, normalizeDraft);
+
+// 選秀名單 = 管理者在新增視窗勾好的 playerIds；兩位隊長不進名單（他們一開始就在自己的隊）。建立後，開始前還可以在「編輯選秀名單」再改
+// 某場活動回覆「會到」「會遲到」的人（新增選秀時，選秀名單先勾這些人）
+export async function attendingPlayerIds(eventId) {
+  const snap = await getDocs(collection(db, COL.events, eventId, COL.attendance));
+  return new Set(snap.docs.map((d) => d.data()).filter((a) => ATTEND_RSVPS.includes(a.rsvp)).map((a) => a.playerId));
+}
+
+// playerIds ＝ 管理者在新增視窗勾好的選秀名單（隊長不會進名單）
+export async function createDraft({ title, year, teams, playerIds }) {
+  const pool = playerIds;
+  const captains = teams.map((t) => t.captainId);
+  const ref = await addDoc(collection(db, COL.drafts), {
+    title, year, teams, pool: pool.filter((id) => !captains.includes(id)),
+    status: DRAFT_STATUS.setup, firstTeamId: null, picks: [], moves: [], rev: 0,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+  });
+  return ref.id;
+}
+
+// 改標題、年度、隊名與隊長。只能在還沒開始時改；新的隊長若原本在名單裡，自動從名單移除
+export const updateDraft = (draftId, { title, year, teams }) => mutateDraft(draftId, (d) => {
+  if (d.status !== DRAFT_STATUS.setup) throw new Error('選秀開始後不能修改設定（要改請先「重新來過」）');
+  const captains = teams.map((t) => t.captainId);
+  return { title, year, teams, pool: d.pool.filter((id) => !captains.includes(id)) };
+});
+
+export const setDraftPool = (draftId, pool) => mutateDraft(draftId, (d) => {
+  if (d.status !== DRAFT_STATUS.setup) throw new Error('選秀開始後不能修改名單');
+  const captains = captainIds(d);
+  return { pool: pool.filter((id) => !captains.includes(id)) };
+});
+
+// 開始選秀：決定誰先選（firstTeamId 沒給就隨機），之後首頁會出現入口。亂數在管理者的瀏覽器裡抽，同抽獎
+export const startDraft = (draftId, firstTeamId) => mutateDraft(draftId, (d) => {
+  const problem = draftStartProblem(d);
+  if (problem) throw new Error(problem);
+  const first = d.teams.some((t) => t.id === firstTeamId) ? firstTeamId : d.teams[randomIndex(d.teams.length)].id;
+  return { status: DRAFT_STATUS.live, firstTeamId: first, picks: [], moves: [] };
+});
+
+export const pickDraftPlayer = (draftId, playerId, byId) => mutateDraft(draftId, (d) => pickPatch(d, playerId, byId));
+
+export const undoDraftPick = (draftId) => mutateDraft(draftId, (d) => undoPatch(d));
+
+// 清掉選秀紀錄與調動，回到還沒開始的狀態（隊長、名單保留）
+export const resetDraft = (draftId) => mutateDraft(draftId, () => (
+  { status: DRAFT_STATUS.setup, firstTeamId: null, picks: [], moves: [], games: [] }
+));
+
+// ── 分隊戰績（存在選秀文件的 games 裡，跟賽程活動無關；規則見 lib/squad.js）──
+// game = { date, kind, scores: { [隊 id]: 得分 } }。選完之後才能輸入，每一步都在 transaction 裡再檢查一次
+export const addSquadGame = (draftId, game, byId) => mutateDraft(draftId, (d) => {
+  const problem = squadGameProblem(d, game);
+  if (problem) throw new Error(problem);
+  const { date, kind, scores } = game;
+  return { games: [...d.games, { id: newId(), date, kind, scores, at: Date.now(), byId }] };
+});
+
+export const updateSquadGame = (draftId, gameId, game) => mutateDraft(draftId, (d) => {
+  if (!d.games.some((g) => g.id === gameId)) throw new Error('找不到這場比賽，可能已經被刪除');
+  const problem = squadGameProblem(d, game);
+  if (problem) throw new Error(problem);
+  const { date, kind, scores } = game;
+  return { games: d.games.map((g) => (g.id === gameId ? { ...g, date, kind, scores } : g)) };
+});
+
+export const deleteSquadGame = (draftId, gameId) => mutateDraft(draftId, (d) => ({ games: d.games.filter((g) => g.id !== gameId) }));
+
+// 選完之後把某人放到某隊（新加入、當天沒到尾牙而沒被選的人），或調到另一隊；teamId 為空代表移出分隊。
+// 只留一筆新紀錄，不動原本的選秀紀錄。隊長不能調動
+export const moveDraftPlayer = (draftId, playerId, teamId, byId) => mutateDraft(draftId, (d) => {
+  if (d.status !== DRAFT_STATUS.done) throw new Error('選完之後才能補分隊、調隊');
+  if (captainIds(d).includes(playerId)) throw new Error('隊長不能調隊');
+  const to = teamId || null;
+  if (teamIdOf(d, playerId) === to) return null;
+  return { moves: [...d.moves, { playerId, teamId: to, at: Date.now(), byId }] };
+});
+
+export const deleteDraft = (draftId) => deleteDoc(draftRef(draftId));

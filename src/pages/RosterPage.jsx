@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { INFIELD } from '../lib/constants';
+import { POSITION_FILTERS as FILTERS } from '../lib/roster';
 import { profileComplete } from '../lib/stats';
 import { useTeamData } from '../hooks/useTeamData';
 import PlayerCard from '../components/PlayerCard';
@@ -7,17 +7,10 @@ import PlayerSheet from '../components/PlayerSheet';
 import ProfileEditSheet from '../components/ProfileEditSheet';
 import SearchBox from '../components/SearchBox';
 
-const FILTERS = {
-  全部: () => true,
-  投手: (p) => p.positions?.includes('投手'),
-  捕手: (p) => p.positions?.includes('捕手'),
-  內野: (p) => p.positions?.some((x) => INFIELD.includes(x)),
-  外野: (p) => p.positions?.includes('外野手'),
-};
-
 export default function RosterPage() {
-  const { players, me } = useTeamData();
+  const { players, me, season, teamOf } = useTeamData();
   const [filter, setFilter] = useState('全部');
+  const [teamFilter, setTeamFilter] = useState('all'); // all｜球隊 id｜none（尚未分隊）
   const [q, setQ] = useState('');
   const [openId, setOpenId] = useState(null);
   const [editing, setEditing] = useState(false);
@@ -25,6 +18,7 @@ export default function RosterPage() {
   const keyword = q.trim();
   const list = players
     .filter(FILTERS[filter])
+    .filter((p) => teamFilter === 'all' || (teamOf(p.id)?.id ?? 'none') === teamFilter)
     .filter((p) => !keyword || `${p.name}${p.nick}${p.number ?? ''}${p.relation ?? ''}`.includes(keyword));
   const done = players.filter(profileComplete).length;
 
@@ -45,6 +39,13 @@ export default function RosterPage() {
           <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>{f}</button>
         ))}
       </div>
+      {season && (
+        <div className="filters" role="group" aria-label="依分隊篩選" style={{ paddingTop: 0 }}>
+          {[{ id: 'all', name: '全部隊' }, ...season.teams, { id: 'none', name: '尚未分隊' }].map((t) => (
+            <button key={t.id} aria-pressed={teamFilter === t.id} onClick={() => setTeamFilter(t.id)}>{t.name}</button>
+          ))}
+        </div>
+      )}
       <div className="count-note">共 {list.length} 位　已完成球員卡 {done}／{players.length}</div>
 
       <div className="pgrid">

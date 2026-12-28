@@ -3,13 +3,15 @@ import { usePlayerAttended } from '../hooks/useEventAttendance';
 import { useTeamData } from '../hooks/useTeamData';
 import Avatar from './Avatar';
 import Sheet from './Sheet';
+import TeamChip from './TeamChip';
 
 export default function PlayerSheet({ playerId, onClose, onEdit }) {
-  const { playerMap, events, me } = useTeamData();
+  const { playerMap, events, me, teamOf } = useTeamData();
   const player = playerMap.get(playerId);
   const { data: attended } = usePlayerAttended(playerId);
   if (!player) return null;
   const byYear = attendanceByYear(heldEvents(events), attendWeights(attended));
+  const team = teamOf(player.id);
 
   return (
     <Sheet label={player.nick} onClose={onClose}>
@@ -18,6 +20,7 @@ export default function PlayerSheet({ playerId, onClose, onEdit }) {
         <div className="pbody">
           <div className="pnick">{player.nick}</div>
           <div className="pname">{player.name}</div>
+          {team && <TeamChip team={team} className="on-card" />}{' '}
           {player.role && <span className="tag role">{player.role}</span>}
         </div>
       </div>
