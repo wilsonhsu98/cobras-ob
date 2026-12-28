@@ -3,7 +3,7 @@ import { DRAW_PHASE } from '../lib/constants';
 import { currentPrize, eligibleIds, prizeLeft, stageWinner, validWinners } from '../lib/draw';
 import Avatar from './Avatar';
 import FitText from './FitText';
-import Sheet from './Sheet';
+import PhotoViewer from './PhotoViewer';
 import { spreadPockets, winnerPocket } from '../lib/roulette';
 import RouletteWheel from './RouletteWheel';
 
@@ -36,12 +36,7 @@ function PrizeThumb({ src, name }) {
       <button type="button" className="prize-thumb" onClick={() => setZoom(true)} aria-label={`放大看「${name}」的圖片`}>
         <img src={src} alt="" />
       </button>
-      {zoom && (
-        <Sheet label={name} onClose={() => setZoom(false)}>
-          <h2>{name}</h2>
-          <img className="bag-photo" src={src} alt={name} />
-        </Sheet>
-      )}
+      {zoom && <PhotoViewer src={src} title={name} onClose={() => setZoom(false)} />}
     </>
   );
 }

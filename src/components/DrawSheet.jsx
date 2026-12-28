@@ -63,6 +63,15 @@ export default function DrawSheet({ draw, onClose, onSaved }) {
 
   const setPrize = (key, field) => (e) => setPrizes((arr) => arr.map((p) => (p.key === key ? { ...p, [field]: e.target.value } : p)));
   const removePrize = (key) => setPrizes((arr) => arr.filter((p) => p.key !== key));
+  // 往上（dir = -1）或往下（+1）換一格。圖片的編輯記在 key 上、id 不變，所以換位置不影響圖與已抽的紀錄
+  const movePrize = (key, dir) => setPrizes((arr) => {
+    const i = arr.findIndex((p) => p.key === key);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= arr.length) return arr;
+    const next = [...arr];
+    [next[i], next[j]] = [next[j], next[i]];
+    return next;
+  });
   const drawn = (p) => (draw && p.id ? drawnCount(draw, p.id) : 0); // 已經抽出幾位（有得主的獎項不能刪、數量不能少於已抽的）
 
   async function submit() {
@@ -126,10 +135,17 @@ export default function DrawSheet({ draw, onClose, onSaved }) {
           <label>獎項與數量</label>
           {prizes.map((p, i) => (
             <div key={p.key}>
+              <div className="prize-head">
+                <span>獎項 {i + 1}</span>
+                <span className="mv">
+                  <button type="button" className="btn small ghost" onClick={() => movePrize(p.key, -1)} disabled={i === 0} aria-label={`獎項 ${i + 1} 往上移`}>↑</button>
+                  <button type="button" className="btn small ghost" onClick={() => movePrize(p.key, 1)} disabled={i === prizes.length - 1} aria-label={`獎項 ${i + 1} 往下移`}>↓</button>
+                  <button type="button" className="btn small ghost" onClick={() => removePrize(p.key)} disabled={drawn(p) > 0} aria-label={`刪除獎項 ${i + 1}`}>✕</button>
+                </span>
+              </div>
               <div className="item-row">
                 <input className="nm" value={p.name} onChange={setPrize(p.key, 'name')} placeholder="獎項，例如：iPad" aria-label={`獎項 ${i + 1} 名稱`} />
                 <input className="qty" type="number" inputMode="numeric" min="1" value={p.qty} onChange={setPrize(p.key, 'qty')} aria-label={`獎項 ${i + 1} 數量`} />
-                <button type="button" className="btn small ghost" onClick={() => removePrize(p.key)} disabled={drawn(p) > 0} aria-label={`刪除獎項 ${i + 1}`}>✕</button>
               </div>
               <div className="prize-pic">
                 {picOf(p) ? <img src={picOf(p)} alt={`獎項 ${i + 1} 圖片預覽`} /> : <div className="empty">沒有圖</div>}
@@ -143,7 +159,7 @@ export default function DrawSheet({ draw, onClose, onSaved }) {
           ))}
           <input ref={fileRef} type="file" accept="image/*" hidden onChange={pickPhoto} />
           <button type="button" className="btn small ghost" onClick={() => setPrizes((arr) => [...arr, { key: newId(), id: null, name: '', qty: '1' }])}>＋ 新增獎項</button>
-          <p className="hint">數量大於 1 的獎項，會一位一位抽。圖片選填，抽到這個獎項時會顯示在舞台上方。</p>
+          <p className="hint">數量大於 1 的獎項，會一位一位抽。圖片選填，抽到這個獎項時會顯示在舞台上方。用 ↑↓ 調整順序：抽獎頁的獎項照這個順序排，目前的獎項抽完後也會依序接著抽下一個。</p>
         </div>
 
         <label className="check">

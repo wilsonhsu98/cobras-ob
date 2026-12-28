@@ -9,6 +9,7 @@ import { useBagPhotos } from '../hooks/useBagPhotos';
 import { useQuery } from '../hooks/useFirestore';
 import { useTeamData } from '../hooks/useTeamData';
 import Avatar from '../components/Avatar';
+import PhotoViewer from '../components/PhotoViewer';
 import TakeoverSheet from '../components/TakeoverSheet';
 
 export default function GearPage() {
@@ -16,6 +17,7 @@ export default function GearPage() {
   const { admin } = useAuth();
   const photos = useBagPhotos();
   const [sheet, setSheet] = useState(null); // { bag, assign }
+  const [zoom, setZoom] = useState(null); // { src, name }：點球具照片放大看
   const { data: history } = useQuery(
     () => query(collection(db, COL.handoffs), orderBy('createdAt', 'desc'), limit(20)), []
   );
@@ -38,7 +40,11 @@ export default function GearPage() {
               <div className="bag-items">{b.items.map((i) => `${i.name} ${i.qty}`).join('，')}</div>
               {requiredLabel(b) && <div className="bag-items"><b>必帶</b>：{requiredLabel(b)}</div>}
             </div>
-            {photos.get(b.id) && <img className="bag-thumb" src={photos.get(b.id)} alt={`${b.name}的照片`} />}
+            {photos.get(b.id) && (
+              <button type="button" className="thumb-btn" onClick={() => setZoom({ src: photos.get(b.id), name: b.name })} aria-label={`放大看「${b.name}」的照片`}>
+                <img className="bag-thumb" src={photos.get(b.id)} alt="" />
+              </button>
+            )}
           </div>
           <div className="holder">
             <div><small>目前保管</small><b>{nickOf(b.holderId)}</b></div>
@@ -71,6 +77,7 @@ export default function GearPage() {
       )}
 
       {sheet && <TakeoverSheet bag={sheet.bag} assign={sheet.assign} onClose={() => setSheet(null)} />}
+      {zoom && <PhotoViewer src={zoom.src} title={zoom.name} onClose={() => setZoom(null)} />}
     </>
   );
 }
