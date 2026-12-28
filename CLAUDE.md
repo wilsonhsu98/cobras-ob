@@ -84,7 +84,7 @@ lineBindings/{lineUserId}     playerId, lineName, boundAt   （只有 Function �
 - 球具新增、編輯（名稱、品項、必帶場合、照片）、刪除只有管理者，在「管理」頁的「球具管理」。`bagPhotos` 成員可讀、管理者可寫，rules 限制只有 `dataUrl`、`updatedAt` 兩個欄位且 `dataUrl` 不超過 40 萬字元。刪除球具時 `handoffs` 保留（上面記有當時的球具名稱）。**球具頁（一般隊員看的）上的照片縮圖可以點開放大看**（2026-12-28，`PhotoViewer.jsx`：底部視窗放標題加 4:3 大圖，跟抽獎舞台上獎項縮圖放大共用同一個元件；縮圖外包 `.thumb-btn` 按鈕，`aria-label`「放大看『○○』的照片」）；管理頁列表上的縮圖沒做，它整列已經是開「更多」的動作。
 - 抽獎獎項圖 `prizePhotos`：成員可讀、只有管理者可寫，rules 限制只有 `drawId`、`dataUrl`、`updatedAt` 三個欄位、`drawId` 與 `dataUrl` 是字串、`dataUrl` 不超過 15 萬字元。已用 Emulator 的 REST 直接寫入驗證（管理者可寫、一般隊員不可寫／刪、多欄位、缺 `drawId`、150000／150001 字元的邊界、未綁定的人不可讀）。**改了 rules 要分別部署到兩個專案，沒部署的專案上傳圖會失敗（會提示「獎項已儲存，但圖片沒存成功」）、讀不到圖但不會壞。**
 - 尾牙抽獎 `draws`：成員可讀、只有管理者可寫（開抽、揭曉都在管理者的瀏覽器裡執行）。驗證 rules 時要直接對 Firestore 寫入（`setDoc`／`updateDoc`），不能只呼叫 `actions.js`：那裡的交易會先用自己的檢查擋掉（例如「已經抽完了」），根本沒送出寫入，看起來像被 rules 擋住其實不是。
-- 分隊選秀 `drafts`：成員可讀、只有管理者可寫（兩位副隊長本來就是管理者，不需要新的權限模型）。**改了 rules 要分別部署到兩個專案**，沒部署的專案上新增選秀會被擋。已在 Emulator 驗證：管理者可寫、一般隊員的 `createDraft`／`deleteDraft` 都是 `permission-denied`。
+- 分隊選秀 `drafts`：成員可讀、只有管理者可寫（兩位副隊長本來就是管理者，不需要新的權限模型）。**改了 rules 要分別部署到兩個專案**，沒部署的專案上新增選秀會被擋。已在 Emulator 驗證：管理者可寫、一般隊員的 `createDraft`／`deleteDraft` 都是 `permission-denied`。**`drafts` 規則已部署到 `cobras-ob-dev` 與 `cobras-ob-prod`（2026-12-28）**。
 - 改 rules 時請在 Emulator 實際操作驗證。
 
 ## 設計規範
@@ -165,5 +165,5 @@ npm run build       # 正式建置
 1. 上線：LINE channel 切成 Published、在管理頁建立真實活動與球具、在群組公告連結與邀請碼
 2. Netlify branch deploy 接 dev 專案，並建立測試用 LIFF（endpoint 填 branch 網址），讓新功能可以在雲端用真的 LINE 測試
 3. 分享到 LINE 改用 Flex Message 卡片（隊徽 + 回覆出席按鈕）
-4. 尾牙功能：抽獎與分隊選秀已做（見產品原則）；還沒做：年度出席統計頁、全勤等獎項名單。**尾牙前：兩個專案都要部署 `firestore.rules`（`drafts`），並用真的 LINE 與投影機演練抽獎與選秀**
+4. 尾牙功能：抽獎與分隊選秀已做（見產品原則）；還沒做：年度出席統計頁、全勤等獎項名單。**`firestore.rules`（`drafts`）已部署到兩個專案（2026-12-28）；尾牙前要用真的 LINE 與投影機演練抽獎與選秀**
 5. 分隊戰績已做（見產品原則，存在選秀文件、不綁活動）；分隊賽出席（兩隊分開算人數、借將）擱置，要另外設計。一般比賽紀錄（比數、MVP）、照片連結
