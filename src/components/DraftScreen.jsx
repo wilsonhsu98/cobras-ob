@@ -7,6 +7,7 @@ export default function DraftScreen({ draft, playerMap, onClose }) {
   return (
     <Sheet
       full
+      fit
       className="draw-screen fit-screen draft-screen"
       label="選秀大螢幕"
       onClose={onClose}

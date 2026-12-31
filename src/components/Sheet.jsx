@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
 // 視窗開著時鎖住背景捲動。疊了好幾層、或同時被拆掉（切換身分、離開頁面）時，
@@ -20,10 +20,12 @@ const Chevron = ({ d }) => (
 
 /** 底部視窗。full 為全螢幕版（例如球員名冊），疊在其他視窗上時 Esc 只關最上面那層。
  *  className：加在視窗本體上的額外 class（例如大螢幕抽獎要換背景）。
+ *  fit：橫向大螢幕用（class 有 fit-screen）。視窗內所有尺寸都用 --u（＝視窗高度的 1%）換算，這裡用視窗本體實際量到的高度算 --u，
+ *  不靠 CSS 的 dvh：iOS 轉向後 dvh 可能還停在轉之前的高度，卡片已經是新高度、字卻還是舊的大小，就會被裁掉（2026-12-31 實機回報）。
  *  closeOnBackdrop=false 時點背景不關閉（裁切照片要拖曳，滑鼠拖出視窗外放開會被當成點背景）。
  *  nav={{ onPrev, onNext, prevLabel, nextLabel }}：視窗可以切換到前一個／後一個（例如活動），
  *  手機左右滑動（往左滑＝下一個）、桌機按標題列的箭頭或鍵盤左右鍵；沒有前一個／後一個時該方向給 null */
-export default function Sheet({ label, onClose, head, full = false, className = '', closeOnBackdrop = true, nav, children }) {
+export default function Sheet({ label, onClose, head, full = false, className = '', closeOnBackdrop = true, fit = false, nav, children }) {
   const overlay = useRef(null);
   const panel = useRef(null);
   const touch = useRef(null);
@@ -40,6 +42,38 @@ export default function Sheet({ label, onClose, head, full = false, className = 
   }
   const goRef = useRef(go);
   goRef.current = go;
+
+  // --u ＝ 視窗本體實際高度的 1%。視窗本體是 overlay（position: fixed; inset: 0）的 100%，永遠等於真正看得到的高度；
+  // CSS 裡的 1dvh 只是還沒量到之前的備用值。尺寸一變（轉向、網址列收放、投影機換解析度）就重算，
+  // 值有變時發一個 resize，讓 FitText、FitList 照新的字級重量一次（它們的卡片尺寸不一定跟著變，ResizeObserver 不會通知）
+  useLayoutEffect(() => {
+    const el = panel.current;
+    if (!fit || !el) return undefined;
+    const apply = () => {
+      const h = el.clientHeight;
+      if (h <= 0) return;
+      const u = Math.round(h * 10) / 1000; // 0.01px 為單位，避免小數雜訊一直觸發
+      if (el.style.getPropertyValue('--u') === `${u}px`) return;
+      el.style.setProperty('--u', `${u}px`);
+      window.dispatchEvent(new Event('resize'));
+    };
+    apply();
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(apply) : null;
+    ro?.observe(el);
+    window.addEventListener('resize', apply);
+    window.addEventListener('orientationchange', apply);
+    // iOS 轉向後版面常晚一點才定下來（先通知、後排版），多量一次
+    let t;
+    const later = () => { clearTimeout(t); t = setTimeout(apply, 350); };
+    window.addEventListener('orientationchange', later);
+    return () => {
+      ro?.disconnect();
+      clearTimeout(t);
+      window.removeEventListener('resize', apply);
+      window.removeEventListener('orientationchange', apply);
+      window.removeEventListener('orientationchange', later);
+    };
+  }, [fit]);
 
   useEffect(() => {
     const onKey = (e) => {

@@ -2,6 +2,7 @@ import { DRAFT_STATUS } from '../lib/constants';
 import { currentTurn, firstPickId, orderedTeams, remainingIds, rosterIds, teamById, totalRounds } from '../lib/draft';
 import Avatar from './Avatar';
 import Confetti from './Confetti';
+import FitRow from './FitRow';
 import FitText from './FitText';
 import TeamChip from './TeamChip';
 
@@ -64,10 +65,10 @@ export default function DraftStage({ draft, playerMap, big = false }) {
   return (
     <div className={`draw-stage draft-stage${big ? ' big' : ''}`}>
       <div className="draw-prize">
-        <div className="prize-line">
+        <FitRow className="prize-line" sig={`${draft.title}|${live && turn ? turn.round : ''}`}>
           <span>{draft.title}</span>
           {live && turn && <small className="num">第 {turn.round}／{totalRounds(draft)} 輪</small>}
-        </div>
+        </FitRow>
       </div>
       <div className="draw-main">
         <div className="draw-info">{info}</div>
@@ -78,7 +79,7 @@ export default function DraftStage({ draft, playerMap, big = false }) {
           {captain(turnTeam) && <small>隊長 {captain(turnTeam)}</small>}
         </div>
       )}
-      <div className="draw-status">{status}</div>
+      <FitText className="draw-status" text={status} />
       {/* 螢幕閱讀器只在每一手出來時唸一次 */}
       {confetti}
       <div className="sr-only" aria-live="polite">{live && last && lastPlayer ? `${lastTeam?.name ?? ''}選了 ${lastPlayer.nick}` : ''}</div>

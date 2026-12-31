@@ -8,6 +8,7 @@ export default function DrawScreen({ draw, prizePhotos, onClose, onSettled }) {
   return (
     <Sheet
       full
+      fit
       className="draw-screen fit-screen draw-fit"
       label="抽獎大螢幕"
       onClose={onClose}

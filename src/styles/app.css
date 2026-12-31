@@ -450,7 +450,9 @@ details.past summary { cursor: pointer; font-weight: 700; color: var(--ink-2); p
 /* 縮圖與文字整組垂直置中；文字三段（獎項、名稱、數量）包在 .prize-line 裡，彼此照字基線對齊 */
 .draw-prize { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 15px; color: var(--board-dim); }
 .prize-line { display: flex; align-items: baseline; justify-content: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
-.draw-prize b { font-size: 24px; color: var(--board-ink); }
+/* 整行縮放用（FitRow）：不折行、不被外層擠窄，用自然寬度排，放不下時由 transform 縮小；外層是置中的 flex，縮完仍置中 */
+.prize-line.fit-row { flex: none; flex-wrap: nowrap; width: max-content; max-width: none; white-space: nowrap; transform-origin: center; }
+.draw-prize .prize-name { font-size: 24px; font-weight: 700; color: var(--board-ink); white-space: nowrap; text-align: center; flex: 0 1 auto; min-width: 0; max-width: 100%; } /* 獎項名稱不折行，放不下由 FitText 縮字；min-width: 0 加 max-width: 100% 才會被外層限制寬度、量得出放不下 */
 .prize-thumb { align-self: center; flex: none; display: block; padding: 0; border: 2px solid var(--board-edge); border-radius: 8px; overflow: hidden; background: #000; line-height: 0; cursor: zoom-in; }
 .prize-thumb img { display: block; height: 56px; aspect-ratio: 4 / 3; object-fit: cover; }
 .draw-prize small { font-size: 22px; color: var(--bulb); }
@@ -472,7 +474,7 @@ details.past summary { cursor: pointer; font-weight: 700; color: var(--ink-2); p
 .teaser-pic { display: block; width: min(100%, 340px); aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; border: 3px solid var(--board-edge); background: #000; box-shadow: 0 0 28px rgba(255,140,40,.35); animation: draw-pop .5s cubic-bezier(.2, 1.4, .4, 1); }
 .draw-teaser { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; width: 100%; animation: draw-pop .5s cubic-bezier(.2, 1.4, .4, 1); }
 .draw-teaser small { font-size: 15px; letter-spacing: .2em; color: var(--board-dim); }
-.draw-status { min-height: 1.5em; font-size: 16px; font-weight: 700; color: var(--board-dim); }
+.draw-status { min-height: 1.5em; font-size: 16px; font-weight: 700; color: var(--board-dim); white-space: nowrap; } /* 不折行，放不下由 FitText 縮字（「恭喜 宏哥 抽中 體育用品券 1000 元」手機上會折成兩行） */
 .draw-stage.is-spinning .draw-status { color: var(--bulb); }
 @keyframes draw-pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
 /* 輪盤：SVG 的輪盤本體整個旋轉、球另外一層反方向轉（沒有指針，球落在哪格就是得主），兩層都由 RouletteWheel 用 requestAnimationFrame 直接改 transform。
@@ -543,7 +545,7 @@ a.btn { text-decoration: none; } /* 用 <Link> 當按鈕時不要有底線 */
 .draw-stage.big { --fall: 105vh; min-height: calc(100dvh - 110px); margin-top: 16px; padding: 28px 28px 32px; border-width: 4px; }
 .draw-stage.big .draw-prize { font-size: clamp(18px, 3vmin, 30px); gap: 16px; }
 .draw-stage.big .prize-line { gap: 16px; }
-.draw-stage.big .draw-prize b { font-size: clamp(32px, 7vmin, 72px); }
+.draw-stage.big .draw-prize .prize-name { font-size: clamp(32px, 7vmin, 72px); }
 .draw-stage.big .prize-thumb { border-width: 3px; border-radius: 12px; }
 .draw-stage.big .prize-thumb img { height: clamp(56px, 10vmin, 150px); }
 .draw-stage.big .draw-prize small { font-size: clamp(28px, 6vmin, 60px); }
@@ -693,7 +695,7 @@ button.dpool-row { cursor: pointer; }
 .draft-stage.big { min-height: 0; margin-top: 8px; padding: 22px 28px 24px; }
 .draft-stage.big .draft-turn { font-size: clamp(22px, 4.5vmin, 54px); gap: 14px; }
 .draft-stage.big .draft-turn small { font-size: clamp(16px, 3vmin, 34px); }
-.draft-stage.big .draft-to { font-size: clamp(18px, 3.4vmin, 40px); }
+.draft-stage.big .draft-to { font-size: clamp(18px, 3.4vmin, 40px); justify-content: center; } /* 大螢幕的名字、全名都置中；這行是 flex，text-align 管不到，要自己置中 */
 .draft-stage.big .draft-to .tag.top { font-size: clamp(18px, 3.4vmin, 40px); padding: 2px 1.6vmin; }
 /* 橫的螢幕（投影機、電視）：舞台在左、兩隊名單在右（每隊最多十幾人，要整個放得進一個畫面）；直的手機就是上下疊 */
 .draft-screen-grid { display: grid; gap: 16px; }
@@ -770,7 +772,7 @@ button.dpool-row { cursor: pointer; }
     flex: 1; min-height: 0; margin-top: calc(1.6 * var(--u)); padding: calc(1.6 * var(--u)) calc(2.2 * var(--u)); border-width: max(2px, calc(.5 * var(--u))); border-radius: calc(2 * var(--u)); }
   .sheet.draw-fit .draw-stage.big .draw-prize { flex: none; font-size: max(11px, calc(2.8 * var(--u))); gap: calc(1.4 * var(--u)); }
   .sheet.draw-fit .draw-stage.big .prize-line { gap: calc(1.4 * var(--u)); }
-  .sheet.draw-fit .draw-stage.big .draw-prize b { font-size: max(16px, calc(6 * var(--u))); line-height: 1.15; }
+  .sheet.draw-fit .draw-stage.big .draw-prize .prize-name { font-size: max(16px, calc(6 * var(--u))); line-height: 1.15; }
   .sheet.draw-fit .draw-stage.big .draw-prize small { font-size: max(14px, calc(5 * var(--u))); }
   .sheet.draw-fit .draw-stage.big .prize-thumb { border-width: max(2px, calc(.35 * var(--u))); border-radius: calc(1 * var(--u)); }
   .sheet.draw-fit .draw-stage.big .prize-thumb img { height: max(30px, calc(7.5 * var(--u))); }

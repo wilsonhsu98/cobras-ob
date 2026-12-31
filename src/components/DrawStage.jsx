@@ -131,7 +131,7 @@ export default function DrawStage({ draw, playerMap, prizePhotos, big = false, o
             {prizePhoto && !teaser && <PrizeThumb src={prizePhoto} name={prize.name} />}
             <div className="prize-line">
               <span>獎項</span>
-              <b>{prize.name}</b>
+              <FitText className="prize-name" text={prize.name} />
               <small className="num">{shown}/{prize.qty}</small>
             </div>
           </>
@@ -144,7 +144,7 @@ export default function DrawStage({ draw, playerMap, prizePhotos, big = false, o
         )}
         <div className="draw-info">{info}</div>
       </div>
-      <div className="draw-status">{status}</div>
+      <FitText className="draw-status" text={status} />
       {/* 螢幕閱讀器只在結果出來時唸一次，轉動中指到的名字不唸 */}
       <div className="sr-only" aria-live="polite">{done && won ? `抽出 ${won.nick}` : ''}</div>
       {open && done && won && <Confetti seed={winner.id} />}

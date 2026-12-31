@@ -27,7 +27,13 @@ export default function FitText({ text, className }) {
     // 網頁字型晚一點才載入，字寬會變（中文字型是分好幾包陸續載入的，ready 只等得到當下載入中的那一批，所以也聽每一批載完）
     document.fonts?.ready.then(fit);
     document.fonts?.addEventListener?.('loadingdone', fit);
-    return () => { window.removeEventListener('resize', fit); document.fonts?.removeEventListener?.('loadingdone', fit); };
+    // 外層寬度變了也要重量（例如獎項縮圖出現或消失、文字區的寬度跟著變，視窗大小並沒有變）。
+    // 只看外層、而且只在寬度真的變了才量：自己縮字會改變自己的高度與寬度，看自己會繞圈
+    const parent = ref.current?.parentElement;
+    let lastW = parent?.clientWidth;
+    const ro = parent && typeof ResizeObserver === 'function' ? new ResizeObserver(() => { const w = parent.clientWidth; if (w !== lastW) { lastW = w; fit(); } }) : null;
+    ro?.observe(parent);
+    return () => { ro?.disconnect(); window.removeEventListener('resize', fit); document.fonts?.removeEventListener?.('loadingdone', fit); };
   }, [fit]);
 
   return <div ref={ref} className={className}>{text}</div>;
