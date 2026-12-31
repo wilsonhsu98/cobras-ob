@@ -39,7 +39,8 @@ export default function DraftTeams({ draft, playerMap, big = false }) {
             </FitList>
             {draft.status !== DRAFT_STATUS.setup && (
               <div className="dteam-need">
-                投手 {pitcher}{pitcher === 0 && <b className="lack">（缺）</b>}　捕手 {catcher}{catcher === 0 && <b className="lack">（缺）</b>}
+                <span className="need-item">投手 {pitcher}{pitcher === 0 && <b className="lack">缺</b>}</span>{' '}
+                <span className="need-item">捕手 {catcher}{catcher === 0 && <b className="lack">缺</b>}</span>
               </div>
             )}
           </section>

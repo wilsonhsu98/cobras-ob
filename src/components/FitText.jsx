@@ -24,8 +24,10 @@ export default function FitText({ text, className }) {
 
   useEffect(() => {
     window.addEventListener('resize', fit); // 手機轉向、視窗大小改變
-    document.fonts?.ready.then(fit); // 網頁字型晚一點才載入，字寬會變
-    return () => window.removeEventListener('resize', fit);
+    // 網頁字型晚一點才載入，字寬會變（中文字型是分好幾包陸續載入的，ready 只等得到當下載入中的那一批，所以也聽每一批載完）
+    document.fonts?.ready.then(fit);
+    document.fonts?.addEventListener?.('loadingdone', fit);
+    return () => { window.removeEventListener('resize', fit); document.fonts?.removeEventListener?.('loadingdone', fit); };
   }, [fit]);
 
   return <div ref={ref} className={className}>{text}</div>;

@@ -18,6 +18,7 @@ import DraftScreen from '../components/DraftScreen';
 import DraftSheet from '../components/DraftSheet';
 import DraftStage from '../components/DraftStage';
 import DraftTeams from '../components/DraftTeams';
+import FitText from '../components/FitText';
 
 const ACTION_TIMEOUT = 10000; // 按下去超過這麼久沒有回應，就放開按鈕並提示（網路很差時請求可能一直卡著）
 const TIMEOUT_MSG = '沒有收到伺服器的回應，網路可能不穩。先看畫面有沒有變，再決定要不要重按。';
@@ -133,7 +134,8 @@ function DraftDock({ draft, selected, onClear, onApplied }) {
         disabled={!pick || busy}
         onClick={() => run(() => pickDraftPlayer(draft.id, pick.id, me.id).then((r) => { onClear(); return r; }))}
       >
-        {pick ? `${team.name}選 ${pick.nick}` : `輪到${team.name}（${captain?.nick ?? ''}）：請點球員`}
+        {/* 隊長名字或球員綽號很長時，標籤會比按鈕寬：用 FitText 縮字、不折行（折行會讓最後一個字單獨掉到第二行） */}
+        <FitText className="dock-label" text={pick ? `${team.name}選 ${pick.nick}` : `輪到${team.name}（${captain?.nick ?? ''}）：請點球員`} />
       </button>
       {err && <div className="err" style={{ marginTop: 8 }}>{err}</div>}
     </div>

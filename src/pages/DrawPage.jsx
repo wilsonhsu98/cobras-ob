@@ -17,6 +17,7 @@ import DrawPoolSheet from '../components/DrawPoolSheet';
 import DrawScreen from '../components/DrawScreen';
 import DrawSheet from '../components/DrawSheet';
 import DrawStage from '../components/DrawStage';
+import FitText from '../components/FitText';
 import RowMenu from '../components/RowMenu';
 
 const ACTION_TIMEOUT = 10000; // 按下去超過這麼久沒有回應，就放開按鈕並提示（網路很差時請求可能一直卡著）
@@ -199,20 +200,21 @@ function DrawControls({ draw, stopping, onApplied, children }) {
   if (spinning) {
     main = (
       <button className="btn draw-go" disabled={!canStop || busy} onClick={() => run(() => stopDraw(draw.id, me.id))}>
-        {canStop ? '停！揭曉得主' : '抽獎中…'}
+        <FitText className="dock-label" text={canStop ? '停！揭曉得主' : '抽獎中…'} />
       </button>
     );
   } else if (next) {
     // 這個獎項抽完了：按鈕直接變成「換下一個獎項」，不要留一顆灰掉的「抽下一位」讓人按不動
     main = (
       <button className="btn draw-go" disabled={busy || stopping} onClick={() => run(() => selectDrawPrize(draw.id, next.id))}>
-        {stopping ? '輪盤轉動中…' : `換下一個獎項：${next.name}`}
+        {/* 獎項名稱可能很長（「體育用品券 1000 元」）：標籤放不下就縮字、不折行，同選秀頁的送出鈕 */}
+        <FitText className="dock-label" text={stopping ? '輪盤轉動中…' : `換下一個獎項：${next.name}`} />
       </button>
     );
   } else {
     main = (
       <button className="btn draw-go" disabled={allDone || Boolean(problem) || busy || stopping} onClick={() => run(() => startDraw(draw.id))}>
-        {allDone ? '獎項都抽完了' : stopping ? '輪盤轉動中…' : draw.phase === DRAW_PHASE.revealed ? '抽下一位' : '開抽'}
+        <FitText className="dock-label" text={allDone ? '獎項都抽完了' : stopping ? '輪盤轉動中…' : draw.phase === DRAW_PHASE.revealed ? '抽下一位' : '開抽'} />
       </button>
     );
   }

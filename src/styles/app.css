@@ -517,6 +517,8 @@ a.btn { text-decoration: none; } /* 用 <Link> 當按鈕時不要有底線 */
 .draw-dock { position: sticky; z-index: 6; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); margin-top: 12px; padding: 8px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 8px 22px rgba(0,0,0,.4); }
 .draw-ctl .btn.small.ghost + .hint, .draw-ctl .btn.small.danger { margin-top: 10px; }
 .draw-go { min-height: 64px; font-size: 22px; }
+/* 按鈕是 inline-flex：標籤要能縮到比內容窄（min-width: 0），FitText 才量得出放不下 */
+.btn > .dock-label { min-width: 0; max-width: 100%; white-space: nowrap; text-align: center; }
 .chips button.done { opacity: .5; }
 .who { flex: 1; min-width: 0; display: grid; line-height: 1.3; }
 .who small { font-size: 13px; color: var(--ink-2); }
@@ -606,8 +608,11 @@ a.btn { text-decoration: none; } /* 用 <Link> 當按鈕時不要有底線 */
 .dteam li .nm { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; }
 .dteam li .nm b { max-width: 100%; }
 .dteam li.latest { background: var(--accent-soft); border-radius: 8px; margin: 0 -6px; padding-left: 6px; padding-right: 6px; animation: draw-pop .4s cubic-bezier(.2, 1.4, .4, 1); }
-.dteam-need { margin-top: auto; padding-top: 6px; font-size: 13px; color: var(--ink-2); }
-.dteam-need .lack { color: var(--danger); }
+/* 整行不換行：兩欄的卡片在手機上只有約 120～190px 寬，原本「（缺）」放不下就單獨掉到下一行。
+   所以缺口只寫一個「缺」字（不加括號）、字級隨螢幕寬度在 11～13px 之間縮放（320px 寬最小 11px），兩項之間用 margin 隔開 */
+.dteam-need { margin-top: auto; padding-top: 6px; font-size: clamp(11px, 3.4vw, 13px); color: var(--ink-2); white-space: nowrap; }
+.dteam-need .need-item + .need-item { margin-left: .6em; } /* 前面還有一個真正的空白（螢幕閱讀器才不會把兩項念在一起），合起來約 .9em */
+.dteam-need .lack { color: var(--danger); margin-left: .3em; }
 @media (prefers-reduced-motion: reduce) { .dteam li.latest { animation: none; } }
 
 /* 還沒被選的人：管理者整列都能點（點選後在固定的大按鈕送出） */
