@@ -2,31 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DRAW_PHASE } from '../lib/constants';
 import { currentPrize, eligibleIds, prizeLeft, stageWinner, validWinners } from '../lib/draw';
 import Avatar from './Avatar';
+import Confetti from './Confetti';
 import FitText from './FitText';
 import PhotoViewer from './PhotoViewer';
 import { spreadPockets, winnerPocket } from '../lib/roulette';
 import RouletteWheel from './RouletteWheel';
-
-const CONFETTI_COLORS = ['#FF9A3C', '#FFD166', '#F3EDE3', '#E8741E', '#6FCF7A'];
-
-// 彩帶：純 CSS 動畫，每次揭曉（seed 是得獎紀錄的代號）重新隨機一份。動作減少的偏好設定下整個不顯示（見 app.css）
-function Confetti({ seed }) {
-  const bits = useMemo(() => Array.from({ length: 36 }, (_, i) => ({
-    left: Math.random() * 100,
-    delay: Math.random() * 0.5,
-    dur: 1.8 + Math.random() * 1.4,
-    rot: 360 + Math.random() * 540,
-    w: 6 + Math.random() * 6,
-    color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
-  })), [seed]);
-  return (
-    <div className="confetti" aria-hidden="true">
-      {bits.map((b, i) => (
-        <i key={i} style={{ left: `${b.left}%`, width: b.w, height: b.w * 1.6, background: b.color, animationDelay: `${b.delay}s`, animationDuration: `${b.dur}s`, '--rot': `${b.rot}deg` }} />
-      ))}
-    </div>
-  );
-}
 
 // 獎項圖的縮圖（舞台上方）。點一下放大看，大螢幕模式也一樣（疊在大螢幕上面）
 function PrizeThumb({ src, name }) {

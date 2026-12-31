@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { deleteDraft, resetDraft } from '../lib/actions';
 import { DRAFT_STATUS } from '../lib/constants';
-import { rosterIds } from '../lib/draft';
+import { orderedTeams, rosterIds } from '../lib/draft';
 import { useAuth } from '../hooks/useAuth';
 import { useTeamData } from '../hooks/useTeamData';
 import { useToast } from '../hooks/useToast';
@@ -48,11 +48,11 @@ export default function DraftAdmin() {
           <div className="mrow" key={d.id}>
             <div className="t">
               <b>{d.title}{d.id === current?.id && <> <span className="chip gather">目前使用</span></>}{d.status === DRAFT_STATUS.live && <> <span className="chip t-party">進行中</span></>}</b>
-              <div>{d.year} 年　{STATUS_LABEL[d.status]}　{d.teams.map((t) => <span key={t.id}><TeamChip team={t} /> </span>)}</div>
+              <div>{d.year} 年　{STATUS_LABEL[d.status]}　{orderedTeams(d).map((t) => <span key={t.id}><TeamChip team={t} /> </span>)}</div>
               <div>
                 {d.status === DRAFT_STATUS.setup
                   ? `選秀名單 ${d.pool.length} 人`
-                  : `已選 ${d.picks.length}／${d.pool.length} 人${d.status === DRAFT_STATUS.done ? `（${d.teams.map((t) => `${t.name} ${rosterIds(d, t.id).length}`).join('、')}）　對戰 ${d.games.length} 場` : ''}`}
+                  : `已選 ${d.picks.length}／${d.pool.length} 人${d.status === DRAFT_STATUS.done ? `（${orderedTeams(d).map((t) => `${t.name} ${rosterIds(d, t.id).length}`).join('、')}）　對戰 ${d.games.length} 場` : ''}`}
               </div>
             </div>
             <RowMenu

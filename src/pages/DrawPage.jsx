@@ -116,15 +116,17 @@ export default function DrawPage() {
       {screen
         ? <DrawScreen draw={draw} prizePhotos={prizePhotos} onClose={() => setScreen(false)} onSettled={setSettledId} />
         : <DrawStage draw={draw} playerMap={playerMap} prizePhotos={prizePhotos} onSettled={setSettledId} />}
-      {admin && <DrawControls draw={draw} stopping={stopping} onApplied={setMine} />}
-      <WinnerList draw={listDraw} admin={admin} onApplied={setMine} />
+      {/* 主持人的主按鈕要放在整頁最後面，才會一路固定在分頁列上方（見 DrawControls 的 children） */}
+      {admin
+        ? <DrawControls draw={draw} stopping={stopping} onApplied={setMine}><WinnerList draw={listDraw} admin={admin} onApplied={setMine} /></DrawControls>
+        : <WinnerList draw={listDraw} admin={admin} onApplied={setMine} />}
     </>
   );
 }
 
 // 主持人的控制區（只有管理者看得到）：開放、選獎項、開抽、停、作廢重抽、結束。
 // 每個動作回傳寫入後的最新狀態，交給 onApplied，畫面先用這份（見 DrawPage）
-function DrawControls({ draw, stopping, onApplied }) {
+function DrawControls({ draw, stopping, onApplied, children }) {
   const { me } = useTeamData();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -175,6 +177,7 @@ function DrawControls({ draw, stopping, onApplied }) {
 
   if (!draw.open) {
     return (
+      <>
       <div className="card draw-ctl">
         <button className="btn" disabled={busy} onClick={() => run(() => setDrawOpen(draw.id, true))}>開始抽獎</button>
         {err && <div className="err" style={{ marginTop: 10 }}>{err}</div>}
@@ -185,6 +188,8 @@ function DrawControls({ draw, stopping, onApplied }) {
         </div>
         {sheets}
       </div>
+      {children}
+      </>
     );
   }
 
@@ -212,12 +217,10 @@ function DrawControls({ draw, stopping, onApplied }) {
     );
   }
 
+  // 順序：控制卡片 → 得獎名單 → 主按鈕。position: sticky; bottom 只在「元素原本的位置落在畫面下方」時才會固定住，
+  // 放在輪盤正下方的話，往下捲到選獎項的按鈕或得獎名單時它就跟著捲走了；放在整頁最後面，從頁首到頁尾都固定在分頁列上方（選秀頁同樣做法）
   return (
     <>
-      <div className="draw-dock">
-        {main}
-        {err && <div className="err" style={{ marginTop: 8 }}>{err}</div>}
-      </div>
       <div className="card draw-ctl">
         <div className="field">
           <label>要抽的獎項</label>
@@ -270,6 +273,11 @@ function DrawControls({ draw, stopping, onApplied }) {
           結束抽獎
         </button>
         {sheets}
+      </div>
+      {children}
+      <div className="draw-dock">
+        {main}
+        {err && <div className="err" style={{ marginTop: 8 }}>{err}</div>}
       </div>
     </>
   );

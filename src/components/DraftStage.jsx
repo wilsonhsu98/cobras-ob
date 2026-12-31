@@ -1,6 +1,7 @@
 import { DRAFT_STATUS } from '../lib/constants';
-import { currentTurn, remainingIds, rosterIds, teamById, totalRounds } from '../lib/draft';
+import { currentTurn, firstPickId, orderedTeams, remainingIds, rosterIds, teamById, totalRounds } from '../lib/draft';
 import Avatar from './Avatar';
+import Confetti from './Confetti';
 import FitText from './FitText';
 import TeamChip from './TeamChip';
 
@@ -17,10 +18,12 @@ export default function DraftStage({ draft, playerMap, big = false }) {
   const last = draft.picks[draft.picks.length - 1] || null;
   const lastPlayer = last && playerMap.get(last.playerId);
   const lastTeam = last && teamById(draft, last.teamId);
+  const topId = firstPickId(draft); // 第一手選的人（狀元）剛被選走時，舞台上特別標出來
   const captain = (team) => playerMap.get(team?.captainId)?.nick ?? '';
 
   let info;
   let status;
+  let confetti = null; // 狀元剛被選走的那一刻灑花
   if (draft.status === DRAFT_STATUS.setup) {
     info = <div className="draw-wait">選秀還沒開始</div>;
     status = draft.teams.map((t) => `${t.name}隊長 ${captain(t)}`).join('　');
@@ -29,7 +32,7 @@ export default function DraftStage({ draft, playerMap, big = false }) {
       <div className="draw-teaser" key="done">
         <FitText className="draw-name" text="選秀完成！" />
         <div className="draw-sub">
-          {draft.teams.map((t) => (
+          {orderedTeams(draft).map((t) => (
             <span key={t.id} className="done-team"><TeamChip team={t} className="lg" /> <span className="num">{rosterIds(draft, t.id).length}</span> 人</span>
           ))}
         </div>
@@ -50,11 +53,12 @@ export default function DraftStage({ draft, playerMap, big = false }) {
             {showReal && lastPlayer.name}
             {lastPlayer.number != null && <span className="num">{showReal ? '　' : ''}#{lastPlayer.number}</span>}
           </div>
-          <div className="draft-to">進了 <TeamChip team={lastTeam} className="lg" /></div>
+          <div className="draft-to">進了 <TeamChip team={lastTeam} className="lg" />{last.playerId === topId && <span className="tag top">★ 選秀狀元</span>}</div>
         </div>
       </div>
     );
     status = `已選 ${draft.picks.length}／${draft.pool.length} 人，還剩 ${remainingIds(draft).length} 人`;
+    if (last.playerId === topId) confetti = <Confetti seed={last.id} count={64} />;
   }
 
   return (
@@ -76,6 +80,7 @@ export default function DraftStage({ draft, playerMap, big = false }) {
       )}
       <div className="draw-status">{status}</div>
       {/* 螢幕閱讀器只在每一手出來時唸一次 */}
+      {confetti}
       <div className="sr-only" aria-live="polite">{live && last && lastPlayer ? `${lastTeam?.name ?? ''}選了 ${lastPlayer.nick}` : ''}</div>
     </div>
   );

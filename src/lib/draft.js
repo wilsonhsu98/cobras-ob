@@ -27,6 +27,11 @@ export const normalizeDraft = (d) => ({
   games: d.games ?? [],
 });
 
+// 畫面上兩隊的左右順序：決定誰先選之後，先選的那隊放左邊（選秀還沒開始時照設定的順序）。只管顯示，邏輯一律不看這個順序
+export const orderedTeams = (draft) => {
+  const i = draft.teams.findIndex((t) => t.id === draft.firstTeamId);
+  return i > 0 ? [draft.teams[i], ...draft.teams.filter((_, j) => j !== i)] : draft.teams;
+};
 export const teamById = (draft, teamId) => draft.teams.find((t) => t.id === teamId) || null;
 export const captainIds = (draft) => draft.teams.map((t) => t.captainId).filter(Boolean);
 
@@ -104,6 +109,12 @@ export function teamIdOf(draft, playerId) {
   const captainOf = draft.teams.find((t) => t.captainId === playerId);
   if (captainOf) return captainOf.id;
   return draft.picks.find((p) => p.playerId === playerId)?.teamId ?? null;
+}
+
+// 選秀狀元：第一手選的人。自動分配的不算（選秀名單只剩一個人時沒有「選」），撤銷第一手後就沒有狀元
+export function firstPickId(draft) {
+  const first = draft.picks[0];
+  return first && !first.auto ? first.playerId : null;
 }
 
 // 某隊的名單（球員代號）：隊長在最前面，接著依選秀順序，最後是選完之後補進來的

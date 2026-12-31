@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { DRAFT_STATUS } from '../lib/constants';
-import { batteryCount, teamIdOf } from '../lib/draft';
+import { batteryCount, firstPickId, orderedTeams, teamIdOf } from '../lib/draft';
 import { useTeamData } from '../hooks/useTeamData';
 import Avatar from '../components/Avatar';
 import PlayerSheet from '../components/PlayerSheet';
@@ -31,6 +31,7 @@ export default function SquadPage() {
   }
 
   const live = draft.status === DRAFT_STATUS.live;
+  const topId = firstPickId(draft); // 選秀狀元（第一手選的人），每一年各自一位
   const unassigned = players.filter((p) => teamIdOf(draft, p.id) == null);
   return (
     <>
@@ -51,7 +52,7 @@ export default function SquadPage() {
       <SquadRecord draft={draft} />
 
       <div className="squad-grid">
-      {draft.teams.map((team) => {
+      {orderedTeams(draft).map((team) => {
         // 隊長排第一個，其餘照背號（players 本來就依背號排）
         const members = players.filter((p) => teamIdOf(draft, p.id) === team.id)
           .sort((x, y) => (y.id === team.captainId) - (x.id === team.captainId));
@@ -67,7 +68,7 @@ export default function SquadPage() {
               <button type="button" className="srow" key={p.id} onClick={() => setOpenId(p.id)}>
                 <Avatar player={p} size={34} />
                 <span className="who">
-                  <b>{p.nick}{p.id === team.captainId && <span className="tag role">隊長</span>}</b>
+                  <b>{p.nick}{p.id === team.captainId && <span className="tag role">隊長</span>}{p.id === topId && <span className="tag top">★ 狀元</span>}</b>
                   {/* 位置多的人在兩個位置之間換行，不要把「外野手」拆成「外野／手」 */}
                   <small>
                     {p.number != null && <span className="nw">#{p.number}　</span>}

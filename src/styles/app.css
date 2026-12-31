@@ -188,6 +188,9 @@ details.past summary { cursor: pointer; font-weight: 700; color: var(--ink-2); p
 .search-clear span { width: 24px; height: 24px; border-radius: 50%; background: var(--ink-2); display: grid; place-items: center; }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0 4px; } /* 放不下就換行，不要橫向捲動把最後一顆切掉 */
 .filters button, .chips button { flex: none; border: 1.5px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 14px; font-weight: 700; font-size: 15px; }
+/* 位置篩選有六顆，用等寬一排放（手機 320～430px 都放得下），不換行也不橫向捲動；隊伍篩選的字比較長，仍用上面那種依內容寬度的 */
+.filters.pos { flex-wrap: nowrap; gap: 6px; }
+.filters.pos button { flex: 1 1 0; min-width: 0; padding: 6px 0; white-space: nowrap; }
 .filters button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
@@ -208,6 +211,8 @@ details.past summary { cursor: pointer; font-weight: 700; color: var(--ink-2); p
 .ppos { font-size: 14px; margin-top: 6px; }
 .tag { display: inline-block; font-size: 12.5px; border-radius: 6px; padding: 1px 7px; margin-top: 6px; background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
 .tag.role { background: var(--maybe-soft); border-color: transparent; color: var(--maybe); font-weight: 700; }
+/* 選秀狀元（第一手選的人）：實心主色，比隊長的淡黃標籤更醒目；符號加文字，不只靠顏色 */
+.tag.top { background: var(--accent); border-color: transparent; color: var(--on-accent); font-weight: 700; }
 .pcard-lg { margin-top: 6px; }
 .pcard-lg .pband { height: 86px; }
 .pcard-lg .pband .num { font-size: 82px; }
@@ -356,7 +361,8 @@ details.past summary { cursor: pointer; font-weight: 700; color: var(--ink-2); p
 /* 標題列右側：（切換場次的上一場／下一場）＋關閉。關閉鈕與箭頭拉開一點，免得手機上手指誤按 */
 .sheet-tools { display: flex; align-items: center; gap: 6px; }
 .sheet-tools .x { margin-left: 8px; }
-.nav-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0; color: var(--ink); }
+/* 關閉鈕也是 SVG、用 flex 置中：原本用文字字元「✕」，字形在字型裡偏下，圓框裡看起來沒有垂直置中（橫向的矮標題列最明顯） */
+.x, .nav-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0; color: var(--ink); }
 .nav-btn:disabled { opacity: .3; }
 /* 切換場次：內容從滑動的方向那一邊滑進來（往左滑＝下一場，從右邊進來） */
 .slide-next { animation: slide-next .22s ease-out; }
@@ -499,6 +505,8 @@ details.past summary { cursor: pointer; font-weight: 700; color: var(--ink-2); p
 /* 彩帶：揭曉時從上面落下，純 CSS */
 .confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .confetti i { position: absolute; top: -8%; border-radius: 2px; opacity: 0; animation: confetti-fall ease-in forwards; }
+.draft-stage .confetti { --fall: 480px; }
+.draft-stage.big .confetti { --fall: 78vmin; }
 @keyframes confetti-fall { 0% { transform: translateY(0) rotate(0); opacity: 1; } 85% { opacity: 1; } 100% { transform: translateY(var(--fall, 440px)) rotate(var(--rot)); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .teaser-pic, .draw-teaser { animation: none; } .wheel .pop { animation: none; transform: scale(1.1); } .confetti { display: none; } .draw-win { animation: none; } .draw-banner .lamp-dot { animation: none; } }
 
@@ -570,27 +578,35 @@ a.btn { text-decoration: none; } /* 用 <Link> 當按鈕時不要有底線 */
 .draw-stage.draft-stage { min-height: 0; }
 .draft-stage .draw-main { padding: 12px 0 4px; }
 .draft-stage .draw-info { min-height: 96px; }
-.draft-to { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 17px; color: var(--board-dim); }
+/* 第一手被選走的人（狀元）剛上舞台時，「進了 ○隊」同一行多一顆實心橘標籤＋光暈。放在同一行是為了不增加舞台高度（投影機 720p 放得下），手機窄時才換行 */
+.draft-to .tag.top { margin: 0 0 0 4px; font-size: 16px; padding: 2px 12px; border-radius: 8px; box-shadow: 0 0 16px rgba(240, 132, 54, .75); }
+.draft-to { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; font-size: 17px; color: var(--board-dim); }
 .draft-stage .draw-sub .done-team { display: inline-block; margin: 4px 8px 0; }
 .draft-turn { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; font-size: 20px; font-weight: 900; color: var(--board-ink); animation: draw-pop .4s cubic-bezier(.2, 1.4, .4, 1); }
 .draft-turn small { flex-basis: 100%; font-size: 15px; font-weight: 700; color: var(--board-dim); }
 @media (prefers-reduced-motion: reduce) { .draft-turn { animation: none; } }
 
 /* 兩隊名單並排：隊長在最前面，最新一手有底色；輪到的那隊多一圈橘框與「▶ 輪到」文字 */
-.draft-teams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; align-items: start; }
-.dteam { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 10px 8px; min-width: 0; }
+/* 兩隊的卡片等高，「投手 捕手」那行貼在卡片底部 */
+.draft-teams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; align-items: stretch; }
+.dteam { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 10px 8px; min-width: 0; }
 .dteam.on-turn { box-shadow: 0 0 0 3px var(--accent); }
 .dteam-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .dteam-head .num { font-size: 28px; line-height: 1; color: var(--ink-2); }
-.dteam-turn { font-size: 13px; font-weight: 700; color: var(--accent-text); margin-top: 2px; }
+/* 「▶ 輪到」放在隊名前面、同一行；窄到放不下時才換到隊名上面 */
+.dteam-id { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; }
+.dteam-turn { font-size: 13px; font-weight: 700; color: var(--accent-text); white-space: nowrap; }
 .dteam ol { list-style: none; margin: 6px 0 0; padding: 0; }
 .dteam li { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 5px 0; border-top: 1px solid var(--line); font-size: 16px; }
 .dteam li.none { color: var(--ink-2); font-size: 14px; }
 .dteam li .avatar { position: static; border: 0; flex: none; }
 .dteam li b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dteam li .tag { margin: 0; flex: none; }
+/* 名字與標籤（隊長、狀元）一組，放不下時標籤換到名字下面，不要把名字用省略號縮掉 */
+.dteam li .nm { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; }
+.dteam li .nm b { max-width: 100%; }
 .dteam li.latest { background: var(--accent-soft); border-radius: 8px; margin: 0 -6px; padding-left: 6px; padding-right: 6px; animation: draw-pop .4s cubic-bezier(.2, 1.4, .4, 1); }
-.dteam-need { margin-top: 6px; font-size: 13px; color: var(--ink-2); }
+.dteam-need { margin-top: auto; padding-top: 6px; font-size: 13px; color: var(--ink-2); }
 .dteam-need .lack { color: var(--danger); }
 @media (prefers-reduced-motion: reduce) { .dteam li.latest { animation: none; } }
 
@@ -598,10 +614,13 @@ a.btn { text-decoration: none; } /* 用 <Link> 當按鈕時不要有底線 */
 .dpool-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 8px 0; background: none; border: 0; border-bottom: 1px solid var(--line); text-align: left; color: inherit; }
 .dpool-row:last-child { border-bottom: 0; }
 button.dpool-row { cursor: pointer; }
-.dpool-row[aria-pressed="true"] { background: var(--accent-soft); margin: 0 -14px; padding: 8px 14px; border-radius: 10px; box-shadow: inset 0 0 0 2px var(--accent); }
+.dpool-row[aria-pressed="true"] { background: var(--accent-soft); width: calc(100% + 28px); margin: 0 -14px; padding: 8px 14px; border-radius: 10px; box-shadow: inset 0 0 0 2px var(--accent); }
 .dpool-row .avatar, .move-row .avatar, .srow .avatar { position: static; border: 0; flex: none; }
 .dpool-row .chip { flex: none; margin: 0; }
 .dpool-row .who small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 第三行（位置、經驗、近一年出席）放不下就換行，每一項不拆開，不要用省略號把出席數字吃掉 */
+.dpool-row .who small.meta { display: flex; flex-wrap: wrap; gap: 0 12px; overflow: visible; white-space: normal; }
+.dpool-row .who small.meta span + span { white-space: nowrap; }
 .move-row { display: flex; align-items: center; gap: 12px; min-height: 60px; border-bottom: 1px solid var(--line); }
 .move-row:last-child { border-bottom: 0; }
 .move-row select { flex: none; width: 8.5em; height: 44px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); padding: 6px 8px; font-size: 16px; font-weight: 700; }
@@ -658,7 +677,8 @@ button.dpool-row { cursor: pointer; }
 /* 大螢幕：名單放在黑底上，字放大（用 vmin，橫的投影機與直的手機都放得下） */
 .draft-teams.big { gap: 16px; margin-top: 18px; }
 .draw-screen .dteam { background: #1b1612; color: var(--board-ink); border-color: var(--board-edge); }
-.draw-screen .dteam li { border-top-color: var(--board-edge); font-size: clamp(18px, 3.2vmin, 38px); padding: 6px 0; }
+/* 列的上下間距不能用 padding 的簡寫：會把最新一手那列（li.latest）左右的 6px 內距一起蓋掉，頭像就整個往左偏 6px */
+.draw-screen .dteam li { border-top-color: var(--board-edge); font-size: clamp(18px, 3.2vmin, 38px); padding-top: 6px; padding-bottom: 6px; }
 .draw-screen .dteam-head .num { font-size: clamp(30px, 6vmin, 64px); color: var(--board-dim); }
 .draw-screen .dteam-turn, .draw-screen .dteam-need { font-size: clamp(14px, 2.4vmin, 28px); }
 .draw-screen .dteam-turn { color: var(--bulb); }
@@ -669,17 +689,97 @@ button.dpool-row { cursor: pointer; }
 .draft-stage.big .draft-turn { font-size: clamp(22px, 4.5vmin, 54px); gap: 14px; }
 .draft-stage.big .draft-turn small { font-size: clamp(16px, 3vmin, 34px); }
 .draft-stage.big .draft-to { font-size: clamp(18px, 3.4vmin, 40px); }
+.draft-stage.big .draft-to .tag.top { font-size: clamp(18px, 3.4vmin, 40px); padding: 2px 1.6vmin; }
 /* 橫的螢幕（投影機、電視）：舞台在左、兩隊名單在右（每隊最多十幾人，要整個放得進一個畫面）；直的手機就是上下疊 */
 .draft-screen-grid { display: grid; gap: 16px; }
 @media (orientation: landscape) {
   .draft-screen-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); align-items: start; margin-top: 12px; }
   .draft-screen-grid .draft-stage.big { margin-top: 0; padding: 18px 20px 20px; }
   .draft-screen-grid .draft-teams.big { margin-top: 0; gap: 12px; }
-  .draft-screen-grid .draw-screen .dteam li, .draw-screen .draft-screen-grid .dteam li { font-size: clamp(15px, 2.5vmin, 34px); padding: 4px 0; }
+  .draft-screen-grid .draw-screen .dteam li, .draw-screen .draft-screen-grid .dteam li { font-size: clamp(15px, 2.5vmin, 34px); padding-top: 4px; padding-bottom: 4px; }
   .draw-screen .draft-screen-grid .draft-stage.big .draw-name { font-size: clamp(48px, 13vmin, 180px); }
   .draw-screen .draft-screen-grid .draft-stage.big .draw-info { min-height: clamp(100px, 14vmin, 200px); }
   .draw-screen .draft-screen-grid .draft-stage.big .draw-win { gap: 1vmin; }
-  /* 名單超過 7 人就分兩欄，每隊最多 15 人也放得進 720p 的畫面（單欄要超出 130px） */
-  .draw-screen .dteam ol.many { columns: 2; column-gap: 10px; }
-  .draw-screen .dteam ol.many li { break-inside: avoid; }
+}
+
+/* ── 橫向的大螢幕（選秀、尾牙抽獎）：整個畫面固定在視窗高度內、不捲動 ──
+   所有尺寸都用 --u（＝視窗高度的 1%）換算，所以手機橫向（約 400px 高）、720p、1080p 的投影機都是同一個版面等比例縮放。
+   上面幾段用 vmin 加 clamp 的下限，高度矮的時候下限加起來就超出畫面（手機橫向實測超出 200px 以上），這裡統一蓋掉。
+   視窗本體與標題列的規則兩種大螢幕共用（.fit-screen）；選秀的舞台與名單在 .draft-screen，抽獎的舞台在 .draw-fit。
+   選秀版面（以 100u 為視窗高）：標題列約 10u、舞台與兩隊名單共用剩下的高度；名單一律單欄，每列最大約 6.8u，列太多時 FitList 等比例縮小。
+   直向（手機直立）不在這裡，維持上下疊、可以捲動。 */
+@media (orientation: landscape) {
+  .sheet.fit-screen { --u: 1vh; --pad: max(10px, calc(2.2 * var(--u))); display: flex; flex-direction: column; overflow: hidden; padding-bottom: calc(2 * var(--u) + env(safe-area-inset-bottom, 0px)); }
+  /* 橫向大螢幕不捲動，連捲軸也不要：隱藏捲軸（Firefox、Chromium／Safari 各一種寫法）、不讓手勢捲動這個視窗或後面的頁面
+     （iOS 上手指在視窗裡滑，會帶動後面的頁面、跳出細細的捲動指示條）。點擊不受影響，右上角的關閉鈕與獎項縮圖照常能按 */
+  .sheet.fit-screen { scrollbar-width: none; -ms-overflow-style: none; overscroll-behavior: none; touch-action: none; }
+  .sheet.fit-screen::-webkit-scrollbar { display: none; width: 0; height: 0; }
+  @supports (height: 1dvh) { .sheet.fit-screen { --u: 1dvh; } }
+  .sheet.fit-screen .sheet-head { flex: none; padding-top: calc(max(6px, 1.2 * var(--u)) + env(safe-area-inset-top, 0px)); padding-bottom: max(6px, calc(1.2 * var(--u))); }
+  .sheet.fit-screen .full-title strong { font-size: clamp(15px, calc(3 * var(--u)), 24px); }
+  .sheet.fit-screen .full-title small { font-size: clamp(11px, calc(2 * var(--u)), 15px); }
+  .sheet.fit-screen .sheet-tools .x { width: clamp(32px, calc(6 * var(--u)), 44px); height: clamp(32px, calc(6 * var(--u)), 44px); }
+  @media (max-height: 520px) { .sheet.fit-screen .full-title small { display: none; } }
+
+  .sheet.draft-screen .draft-screen-grid { flex: 1; min-height: 0; margin-top: calc(1.6 * var(--u)); gap: calc(2 * var(--u)); align-items: stretch; grid-template-rows: minmax(0, 1fr); }
+
+  /* 舞台 */
+  .sheet.draft-screen .draft-stage.big { height: 100%; min-height: 0; padding: calc(2 * var(--u)) calc(2.2 * var(--u)); border-width: max(2px, calc(.5 * var(--u))); border-radius: calc(2 * var(--u)); }
+  .sheet.draft-screen .draft-stage.big .confetti { --fall: calc(90 * var(--u)); }
+  .sheet.draft-screen .draft-stage.big .draw-prize { font-size: max(11px, calc(2.8 * var(--u))); }
+  .sheet.draft-screen .draft-stage.big .draw-prize small { font-size: max(15px, calc(5 * var(--u))); }
+  .sheet.draft-screen .draft-stage.big .draw-main { padding: calc(1 * var(--u)) 0; gap: 0; }
+  .sheet.draft-screen .draft-stage.big .draw-info { min-height: 0; }
+  .sheet.draft-screen .draft-stage.big .draw-win { gap: calc(.8 * var(--u)); }
+  .sheet.draft-screen .draft-stage.big .draw-win .avatar { width: calc(14 * var(--u)) !important; height: calc(14 * var(--u)) !important; font-size: calc(6 * var(--u)) !important; border-width: max(2px, calc(.5 * var(--u))); }
+  .sheet.draft-screen .draft-stage.big .draw-name { font-size: calc(12.5 * var(--u)); }
+  .sheet.draft-screen .draft-stage.big .draw-wait { font-size: calc(7 * var(--u)); }
+  .sheet.draft-screen .draft-stage.big .draw-sub { font-size: max(11px, calc(3.6 * var(--u))); }
+  .sheet.draft-screen .draft-stage.big .draw-sub .num { font-size: max(13px, calc(4.6 * var(--u))); }
+  .sheet.draft-screen .draft-stage.big .draft-to { font-size: max(11px, calc(3.4 * var(--u))); margin-top: calc(.6 * var(--u)); gap: calc(1 * var(--u)); }
+  .sheet.draft-screen .draft-stage.big .draft-to .tag.top { font-size: max(11px, calc(3.4 * var(--u))); padding: 1px calc(1.2 * var(--u)); border-radius: calc(1 * var(--u)); }
+  .sheet.draft-screen .draft-stage.big .draft-turn { font-size: max(13px, calc(4 * var(--u))); margin-top: calc(1 * var(--u)); gap: calc(1.2 * var(--u)); }
+  .sheet.draft-screen .draft-stage.big .draft-turn small { font-size: max(10px, calc(2.8 * var(--u))); }
+  .sheet.draft-screen .draft-stage.big .draw-status { font-size: max(10px, calc(2.6 * var(--u))); }
+  .sheet.draft-screen .chip.team.lg { font-size: max(12px, calc(3.2 * var(--u))); padding: 2px calc(1.8 * var(--u)); }
+  .sheet.draft-screen .draft-stage.big .draw-sub .done-team { margin: calc(.5 * var(--u)) calc(1 * var(--u)) 0; }
+
+  /* 兩隊名單 */
+  .sheet.draft-screen .draft-teams.big { height: 100%; margin: 0; gap: calc(1.6 * var(--u)); }
+  .sheet.draft-screen .dteam { min-height: 0; overflow: hidden; padding: calc(1.2 * var(--u)) calc(1.4 * var(--u)) calc(1 * var(--u)); border-radius: calc(1.8 * var(--u)); }
+  .sheet.draft-screen .dteam-head .num { font-size: max(18px, calc(6 * var(--u))); }
+  .sheet.draft-screen .dteam-turn, .sheet.draft-screen .dteam-need { font-size: max(10px, calc(2.4 * var(--u))); }
+  .sheet.draft-screen .dteam-need { padding-top: calc(.6 * var(--u)); }
+  /* 名單一律單欄：ol 的字級是唯一的旋鈕（最大 3.1u），列高、頭像、間距、標籤全用 em；FitList 量到放不下就把這個字級等比例縮小 */
+  .sheet.draft-screen .dteam ol { flex: 1; min-height: 0; margin-top: calc(.8 * var(--u)); font-size: calc(3.1 * var(--u)); }
+  .sheet.draft-screen .dteam li { gap: .4em; padding-top: .22em; padding-bottom: .22em; font-size: inherit; }
+  .sheet.draft-screen .dteam li .avatar { width: 2.34em !important; height: 2.34em !important; font-size: .75em !important; }
+  .sheet.draft-screen .dteam li .tag { font-size: .72em; padding: 0 .35em; }
+}
+
+/* 尾牙抽獎的橫向大螢幕：輪盤在左、名字在右，整個舞台塞進視窗高度。
+   輪盤邊長 --wheel ＝ 62u（再與畫面寬度 46% 取小）：以 100u 為視窗高，標題列約 7～12u、舞台上下內距與邊框約 4u、
+   獎項那行約 8u、底下狀態小字約 4u、視窗與舞台的外距約 4u，剩下約 65u 給輪盤。獎項預告的圖（4:3）寬度是輪盤的 1.3 倍，高度約 0.98 個輪盤，也放得進。 */
+@media (orientation: landscape) {
+  .sheet.draw-fit .draw-stage.big { --wheel: min(calc(62 * var(--u)), 46vw); --fall: calc(90 * var(--u));
+    flex: 1; min-height: 0; margin-top: calc(1.6 * var(--u)); padding: calc(1.6 * var(--u)) calc(2.2 * var(--u)); border-width: max(2px, calc(.5 * var(--u))); border-radius: calc(2 * var(--u)); }
+  .sheet.draw-fit .draw-stage.big .draw-prize { flex: none; font-size: max(11px, calc(2.8 * var(--u))); gap: calc(1.4 * var(--u)); }
+  .sheet.draw-fit .draw-stage.big .prize-line { gap: calc(1.4 * var(--u)); }
+  .sheet.draw-fit .draw-stage.big .draw-prize b { font-size: max(16px, calc(6 * var(--u))); line-height: 1.15; }
+  .sheet.draw-fit .draw-stage.big .draw-prize small { font-size: max(14px, calc(5 * var(--u))); }
+  .sheet.draw-fit .draw-stage.big .prize-thumb { border-width: max(2px, calc(.35 * var(--u))); border-radius: calc(1 * var(--u)); }
+  .sheet.draw-fit .draw-stage.big .prize-thumb img { height: max(30px, calc(7.5 * var(--u))); }
+  .sheet.draw-fit .draw-stage.big .draw-main { min-height: 0; padding: calc(1 * var(--u)) 0; gap: calc(4 * var(--u)); }
+  .sheet.draw-fit .draw-stage.big .wheel { width: var(--wheel); }
+  .sheet.draw-fit .draw-stage.big .teaser-pic { width: min(54vw, calc(var(--wheel) * 1.3)); border-width: max(2px, calc(.4 * var(--u))); border-radius: calc(1.6 * var(--u)); }
+  .sheet.draw-fit .draw-stage.big .draw-info { flex: 1; min-width: 0; min-height: 0; width: auto; }
+  .sheet.draw-fit .draw-stage.big .draw-name { font-size: calc(12.5 * var(--u)); }
+  .sheet.draw-fit .draw-stage.big .draw-wait { font-size: calc(7 * var(--u)); }
+  .sheet.draw-fit .draw-stage.big .draw-win { gap: calc(1 * var(--u)); }
+  .sheet.draw-fit .draw-stage.big .draw-win .avatar { width: calc(14 * var(--u)) !important; height: calc(14 * var(--u)) !important; font-size: calc(6 * var(--u)) !important; border-width: max(2px, calc(.5 * var(--u))); }
+  .sheet.draw-fit .draw-stage.big .draw-sub { font-size: max(11px, calc(3.6 * var(--u))); }
+  .sheet.draw-fit .draw-stage.big .draw-sub .num { font-size: max(13px, calc(4.6 * var(--u))); }
+  .sheet.draw-fit .draw-stage.big .draw-spin .num { font-size: max(11px, calc(4 * var(--u))); }
+  .sheet.draw-fit .draw-stage.big .draw-teaser small { font-size: max(11px, calc(3 * var(--u))); }
+  .sheet.draw-fit .draw-stage.big .draw-status { flex: none; font-size: max(10px, calc(2.6 * var(--u))); }
 }

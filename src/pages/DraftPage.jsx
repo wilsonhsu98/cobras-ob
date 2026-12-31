@@ -103,20 +103,21 @@ export default function DraftPage() {
       </div>
       {screen && <DraftScreen draft={draft} playerMap={playerMap} onClose={() => setScreen(false)} />}
       <DraftStage draft={draft} playerMap={playerMap} />
-      {admin && live_ && <DraftDock draft={draft} selected={sel} onClear={() => setSelected(null)} onApplied={setMine} />}
       <DraftTeams draft={draft} playerMap={playerMap} />
-      {/* 還沒開始時，「開始選秀」放在名單上面（名單很長，放下面要捲很久才找得到）；開始之後放下面（上面有固定的送出鈕） */}
+      {/* 還沒開始時，「開始選秀」放在名單上面（名單很長，放下面要捲很久才找得到）；開始之後放下面（送出鈕固定在分頁列上方） */}
       {admin && setup && <DraftControls draft={draft} onApplied={setMine} />}
       {draft.status !== DRAFT_STATUS.done && (
         <DraftPool draft={draft} playerMap={playerMap} admin={admin} selected={sel} onSelect={setSelected} />
       )}
+      {/* 送出鈕要放在長名單的後面：sticky 的 bottom 是「自然位置在畫面下方時黏在分頁列上方」，放在名單前面捲過去就看不到了 */}
+      {admin && live_ && <DraftDock draft={draft} selected={sel} onClear={() => setSelected(null)} onApplied={setMine} />}
       {admin && !setup && <DraftControls draft={draft} onApplied={setMine} />}
       {!admin && <p className="hint">選秀由兩位隊長在現場挑人，這裡會自動同步，不用重新整理。</p>}
     </>
   );
 }
 
-// 主持人的送出鈕，固定在分頁列上方（同抽獎的主按鈕）：先點下面的球員，再按這顆才會送出，避免手滑選錯人
+// 主持人的送出鈕，固定在分頁列上方（同抽獎的主按鈕）：先點名單裡的球員，再按這顆才會送出，避免手滑選錯人
 function DraftDock({ draft, selected, onClear, onApplied }) {
   const { me, playerMap } = useTeamData();
   const { busy, err, run } = useRun(onApplied);
@@ -132,7 +133,7 @@ function DraftDock({ draft, selected, onClear, onApplied }) {
         disabled={!pick || busy}
         onClick={() => run(() => pickDraftPlayer(draft.id, pick.id, me.id).then((r) => { onClear(); return r; }))}
       >
-        {pick ? `${team.name}選 ${pick.nick}` : `輪到${team.name}（${captain?.nick ?? ''}）：點下面的球員`}
+        {pick ? `${team.name}選 ${pick.nick}` : `輪到${team.name}（${captain?.nick ?? ''}）：請點球員`}
       </button>
       {err && <div className="err" style={{ marginTop: 8 }}>{err}</div>}
     </div>
@@ -169,10 +170,10 @@ function DraftPool({ draft, playerMap, admin, selected, onSelect }) {
         <span className="who">
           <b>{p.nick}</b>
           <small>{p.name}{p.number != null ? `　#${p.number}` : ''}</small>
-          <small>
-            {p.positions?.length ? p.positions.join('、') : '位置未填'}
-            {p.experience ? `　${p.experience}` : ''}
-            {admin && recent.held > 0 ? `　近一年出席 ${recent.of(p.id)}/${recent.held}` : ''}
+          <small className="meta">
+            <span>{p.positions?.length ? p.positions.join('、') : '位置未填'}</span>
+            {p.experience && <span>{p.experience}</span>}
+            {admin && recent.held > 0 && <span>近一年出席 {recent.of(p.id)}/{recent.held}</span>}
           </small>
         </span>
         {canPick && selected === p.id && <span className="chip gather">已選取</span>}
@@ -186,7 +187,7 @@ function DraftPool({ draft, playerMap, admin, selected, onSelect }) {
   return (
     <>
       <h3 className="sec">{draft.status === DRAFT_STATUS.live ? '還沒被選的' : '選秀名單'}（{all.length} 人）</h3>
-      <div className="filters" role="group" aria-label="依位置篩選">
+      <div className="filters pos" role="group" aria-label="依位置篩選">
         {Object.keys(POSITION_FILTERS).map((f) => (
           <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>{f}</button>
         ))}
@@ -245,7 +246,7 @@ function DraftControls({ draft, onApplied }) {
           </div>
         </>
       )}
-      {live && <p className="hint" style={{ marginTop: 0 }}>點一位球員，再按下面固定的大按鈕才會送出。選錯了可以撤銷上一手。剩最後一位時不用選，會自動分配。</p>}
+      {live && <p className="hint" style={{ marginTop: 0 }}>點一位球員，再按固定在畫面下方的大按鈕才會送出。選錯了可以撤銷上一手。剩最後一位時不用選，會自動分配。</p>}
       {done && (
         <>
           <p className="hint" style={{ marginTop: 0 }}>選秀完成，大家在「分隊」頁籤看得到兩隊名單。新加入、當天沒到的人，在這裡補分隊或調隊。</p>

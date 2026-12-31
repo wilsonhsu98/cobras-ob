@@ -4,9 +4,10 @@ import { useTeamData } from '../hooks/useTeamData';
 import Avatar from './Avatar';
 import Sheet from './Sheet';
 import TeamChip from './TeamChip';
+import { firstPickId } from '../lib/draft';
 
 export default function PlayerSheet({ playerId, onClose, onEdit }) {
-  const { playerMap, events, me, teamOf } = useTeamData();
+  const { playerMap, events, me, teamOf, season } = useTeamData();
   const player = playerMap.get(playerId);
   const { data: attended } = usePlayerAttended(playerId);
   if (!player) return null;
@@ -22,6 +23,7 @@ export default function PlayerSheet({ playerId, onClose, onEdit }) {
           <div className="pname">{player.name}</div>
           {team && <TeamChip team={team} className="on-card" />}{' '}
           {player.role && <span className="tag role">{player.role}</span>}
+          {season && firstPickId(season) === player.id && <>{' '}<span className="tag top">★ {season.year} 選秀狀元</span></>}
         </div>
       </div>
       <dl className="kv wide" style={{ marginTop: 12 }}>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { addSquadGame, deleteSquadGame, updateSquadGame } from '../lib/actions';
 import { dowLabel, md, todayISO } from '../lib/dates';
+import { orderedTeams } from '../lib/draft';
 import { SQUAD_KINDS, gameProblem, gameResult, kindLabel, sortGames } from '../lib/squad';
 import { useToast } from '../hooks/useToast';
 import Sheet from './Sheet';
@@ -13,7 +14,7 @@ const toScore = (v) => (/^\d{1,3}$/.test(v.trim()) ? Number(v) : NaN);
  */
 export default function SquadGamesSheet({ draft, byId, onClose }) {
   const toast = useToast();
-  const [a, b] = draft.teams;
+  const [a, b] = orderedTeams(draft); // 先選的那隊放左邊，跟分隊頁的計分板一致
   // 自己剛存的那份先用（即時連線卡住時，列表才不會停在舊的，見 actions.js 的 mutateDoc）；監聽追上之後就用監聽的
   const [mine, setMine] = useState(null);
   const cur = mine && (mine.rev ?? 0) > (draft.rev ?? 0) ? mine : draft;

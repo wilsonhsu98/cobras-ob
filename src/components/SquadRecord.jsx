@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { dowLabel, md } from '../lib/dates';
+import { orderedTeams } from '../lib/draft';
 import { SQUAD_KINDS, gameResult, kindLabel, sortGames, standings } from '../lib/squad';
 
 const ROWS = [...SQUAD_KINDS.map((k) => ({ key: k.key, label: k.label })), { key: 'total', label: '合計' }];
@@ -35,7 +36,7 @@ export default function SquadRecord({ draft }) {
   const [open, setOpen] = useState(false);
   const { rec, count } = standings(draft);
   if (count === 0) return null;
-  const [a, b] = draft.teams;
+  const [a, b] = orderedTeams(draft); // 先選的那隊放左邊
   const teamName = (id) => draft.teams.find((t) => t.id === id)?.name;
   const list = sortGames(draft.games); // 新的在前
   const all = draft.teams.flatMap((t) => ROWS.map((row) => rec[t.id][row.key]));

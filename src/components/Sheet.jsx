@@ -90,7 +90,7 @@ export default function Sheet({ label, onClose, head, full = false, className = 
                 <button className="nav-btn" onClick={() => go('next')} disabled={!nav.onNext} aria-label={nav.nextLabel || '下一個'} title={nav.nextLabel}><Chevron d="M9 5l7 7-7 7" /></button>
               </>
             )}
-            <button className="x" onClick={onClose} aria-label="關閉">✕</button>
+            <button className="x" onClick={onClose} aria-label="關閉"><Chevron d="M5 5l14 14M19 5L5 19" /></button>
           </div>
         </div>
         {children}
