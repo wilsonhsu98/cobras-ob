@@ -790,3 +790,46 @@ button.dpool-row { cursor: pointer; }
   .sheet.draw-fit .draw-stage.big .draw-teaser small { font-size: max(11px, calc(3 * var(--u))); }
   .sheet.draw-fit .draw-stage.big .draw-status { flex: none; font-size: max(10px, calc(2.6 * var(--u))); }
 }
+
+/* ── 抽獎大螢幕的直向（手機直立、平板、直立的電視）：同樣固定在視窗高度內、不捲動、填滿畫面 ──
+   （2026-12-31 隊長要求：原本直向用 vmin 加 clamp 的下限，內容比畫面高，手機直立超出約 170～210px、平板約 180px）
+   版面由上到下：標題列、獎項那行、中間（輪盤或預告圖，加上名字）、狀態列；中間那段 justify-content: space-evenly，
+   輪盤與名字區的總高度小於可用高度時，多出來的空間平均分在它們的上、中、下，所以畫面是滿的、不是貼在上面。
+   以 100u 為視窗高：輪盤邊長 --wheel ＝ 43u（再與畫面寬度 88% 取小），名字區最少 26u（頭像 10u、名字 9.5u、全名約 3.2u），
+   其餘（標題列、獎項行、狀態列、內距、外距）約 33u。選秀的大螢幕直向不在這裡，仍是上下疊、可捲動。 */
+@media (orientation: portrait) {
+  .sheet.draw-fit { --u: 1vh; --pad: max(10px, calc(2.2 * var(--u))); display: flex; flex-direction: column; overflow: hidden; padding-bottom: calc(2 * var(--u) + env(safe-area-inset-bottom, 0px)); }
+  .sheet.draw-fit { scrollbar-width: none; -ms-overflow-style: none; overscroll-behavior: none; touch-action: none; }
+  .sheet.draw-fit::-webkit-scrollbar { display: none; width: 0; height: 0; }
+  @supports (height: 1dvh) { .sheet.draw-fit { --u: 1dvh; } }
+  .sheet.draw-fit .sheet-head { flex: none; padding-top: calc(max(6px, 1.2 * var(--u)) + env(safe-area-inset-top, 0px)); padding-bottom: max(6px, calc(1.2 * var(--u))); }
+  .sheet.draw-fit .full-title strong { font-size: clamp(15px, calc(3 * var(--u)), 24px); }
+  .sheet.draw-fit .full-title small { font-size: clamp(11px, calc(2 * var(--u)), 15px); }
+  .sheet.draw-fit .sheet-tools .x { width: clamp(32px, calc(6 * var(--u)), 44px); height: clamp(32px, calc(6 * var(--u)), 44px); }
+
+  .sheet.draw-fit .draw-stage.big { --wheel: min(88vw, calc(43 * var(--u))); --fall: calc(90 * var(--u));
+    flex: 1; min-height: 0; margin-top: calc(1.6 * var(--u)); padding: calc(1.6 * var(--u)) calc(2.2 * var(--u)); border-width: max(2px, calc(.5 * var(--u))); border-radius: calc(2 * var(--u)); }
+  .sheet.draw-fit .draw-stage.big .draw-prize { flex: none; font-size: max(11px, calc(2.4 * var(--u))); gap: calc(1.4 * var(--u)); }
+  /* 獎項那行：窄螢幕原本會排成三行（獎項／名稱／1/3，約 15u 高），直向改成單行「名稱 1/3」：名稱放不下由 FitText 縮字；
+     「獎項」兩個字只留給螢幕閱讀器（有縮圖與名稱，看得出是獎項） */
+  .sheet.draw-fit .draw-stage.big .prize-line { flex-wrap: nowrap; gap: calc(1.2 * var(--u)); }
+  .sheet.draw-fit .draw-stage.big .prize-line > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .sheet.draw-fit .draw-stage.big .prize-line > small { flex: none; }
+  .sheet.draw-fit .draw-stage.big .draw-prize .prize-name { font-size: max(16px, calc(4.6 * var(--u))); line-height: 1.15; }
+  .sheet.draw-fit .draw-stage.big .draw-prize small { font-size: max(14px, calc(4 * var(--u))); }
+  .sheet.draw-fit .draw-stage.big .prize-thumb { border-width: max(2px, calc(.35 * var(--u))); border-radius: calc(1 * var(--u)); }
+  .sheet.draw-fit .draw-stage.big .prize-thumb img { height: max(30px, calc(6.5 * var(--u))); }
+  .sheet.draw-fit .draw-stage.big .draw-main { flex: 1; min-height: 0; justify-content: space-evenly; gap: 0; padding: calc(1 * var(--u)) 0; }
+  .sheet.draw-fit .draw-stage.big .wheel { width: var(--wheel); }
+  .sheet.draw-fit .draw-stage.big .teaser-pic { width: min(88vw, calc(var(--wheel) * 1.3)); border-width: max(2px, calc(.4 * var(--u))); border-radius: calc(1.6 * var(--u)); }
+  .sheet.draw-fit .draw-stage.big .draw-info { flex: none; width: 100%; min-height: calc(26 * var(--u)); }
+  .sheet.draw-fit .draw-stage.big .draw-name { font-size: calc(9.5 * var(--u)); }
+  .sheet.draw-fit .draw-stage.big .draw-wait { font-size: calc(6.5 * var(--u)); }
+  .sheet.draw-fit .draw-stage.big .draw-win { gap: calc(.8 * var(--u)); }
+  .sheet.draw-fit .draw-stage.big .draw-win .avatar { width: calc(10 * var(--u)) !important; height: calc(10 * var(--u)) !important; font-size: calc(4.4 * var(--u)) !important; border-width: max(2px, calc(.4 * var(--u))); }
+  .sheet.draw-fit .draw-stage.big .draw-sub { font-size: max(11px, calc(3.2 * var(--u))); }
+  .sheet.draw-fit .draw-stage.big .draw-sub .num { font-size: max(13px, calc(4 * var(--u))); }
+  .sheet.draw-fit .draw-stage.big .draw-spin .num { font-size: max(11px, calc(3.6 * var(--u))); }
+  .sheet.draw-fit .draw-stage.big .draw-teaser small { font-size: max(11px, calc(2.8 * var(--u))); }
+  .sheet.draw-fit .draw-stage.big .draw-status { flex: none; font-size: max(10px, calc(2.4 * var(--u))); }
+}

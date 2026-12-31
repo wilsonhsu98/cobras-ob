@@ -211,10 +211,13 @@ export const updateDraw = (drawId, { title, prizes, oncePerPerson }) => mutateDr
 
 export const setDrawPool = (drawId, pool) => updateDoc(drawRef(drawId), { pool, rev: increment(1), updatedAt: serverTimestamp() });
 
-// 開放＝首頁出現「抽獎進行中」的入口，大家的手機可以進來看
+// 開放＝首頁出現「抽獎進行中」的入口，大家的手機可以進來看。
+// 從「沒開放」變成「開放」時，舞台回到「還沒選獎項」：目前獎項（prizeId）與上一輪的畫面是存在文件裡的，結束抽獎不會清掉，
+// 不重置的話，再按一次「開始抽獎」就會直接接回上次停的獎項，看起來像是一按開始就自動選了獎項（2026-12-31 隊長回報）。
+// 得獎紀錄、現場名單都不動，只重置舞台；已經是開放中的不會被重置
 export const setDrawOpen = (drawId, open) => mutateDraw(drawId, (d) => {
   if (!open && d.phase === DRAW_PHASE.spinning) throw new Error('正在抽獎中，揭曉後再結束');
-  return { open };
+  return open && !d.open ? { open, prizeId: null, ...idleStage } : { open };
 });
 
 export const selectDrawPrize = (drawId, prizeId) => mutateDraw(drawId, (d) => {

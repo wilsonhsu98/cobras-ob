@@ -231,7 +231,16 @@ function RouletteWheel({ pockets, spinning, reveal, onAim, onSettled, hit }) {
 
   // 第一次畫上去、與離開時
   useLayoutEffect(() => { paint(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => cancelAnimationFrame(st.current.raf), []);
+  // 離開時把動畫迴圈與狀態一起歸零。不能只 cancelAnimationFrame：React 的 StrictMode（開發模式）會在剛掛上時模擬一次
+  // 「卸載再重掛」，如果只取消迴圈、mode 還留著 'spin'，重掛時上面的 effect 以為已經在轉、不再啟動，輪盤就卡在 0 度。
+  // 預告畫面（選好獎項、還沒開抽）沒有輪盤，按「開抽」才掛上去，所以輪盤一出生就是 spinning，正好踩到（2026-12-31 隊長回報）
+  useEffect(() => () => {
+    const s = st.current;
+    cancelAnimationFrame(s.raf);
+    s.raf = 0;
+    s.mode = 'rest';
+    prev.current = { init: false, key: null };
+  }, []);
 
   return (
     <div className={`wheel${hit >= 0 ? ' has-hit' : ''}`}>
