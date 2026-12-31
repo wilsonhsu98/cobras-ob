@@ -715,13 +715,17 @@ button.dpool-row { cursor: pointer; }
    視窗本體與標題列的規則兩種大螢幕共用（.fit-screen）；選秀的舞台與名單在 .draft-screen，抽獎的舞台在 .draw-fit。
    選秀版面（以 100u 為視窗高）：標題列約 10u、舞台與兩隊名單共用剩下的高度；名單一律單欄，每列最大約 6.8u，列太多時 FitList 等比例縮小。
    直向（手機直立）不在這裡，維持上下疊、可以捲動。 */
+/* --u ＝「可用高度」的 1%：視窗本體高度（--sh，由 Sheet 的 fit 用 JS 量出來；還沒量到之前用 100vh／100dvh）
+   扣掉上下的安全區域（iPhone 的狀態列約 47pt、底部手勢條約 34pt、橫向時底部約 21pt）再除以 100。
+   視窗的標題列與底部內距都另外加了安全區域，如果 --u 用整個高度算，版面的高度預算就會多出安全區域那幾十 px，
+   實機上舞台底下的字會疊在一起（2026-12-31 隊長在 iPhone 上回報；桌面瀏覽器沒有安全區域，量不出來）。 */
 @media (orientation: landscape) {
-  .sheet.fit-screen { --u: 1vh; --pad: max(10px, calc(2.2 * var(--u))); display: flex; flex-direction: column; overflow: hidden; padding-bottom: calc(2 * var(--u) + env(safe-area-inset-bottom, 0px)); }
+  .sheet.fit-screen { --u: calc((var(--sh, 100vh) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) / 100); --pad: max(10px, calc(2.2 * var(--u))); display: flex; flex-direction: column; overflow: hidden; padding-bottom: calc(2 * var(--u) + env(safe-area-inset-bottom, 0px)); }
   /* 橫向大螢幕不捲動，連捲軸也不要：隱藏捲軸（Firefox、Chromium／Safari 各一種寫法）、不讓手勢捲動這個視窗或後面的頁面
      （iOS 上手指在視窗裡滑，會帶動後面的頁面、跳出細細的捲動指示條）。點擊不受影響，右上角的關閉鈕與獎項縮圖照常能按 */
   .sheet.fit-screen { scrollbar-width: none; -ms-overflow-style: none; overscroll-behavior: none; touch-action: none; }
   .sheet.fit-screen::-webkit-scrollbar { display: none; width: 0; height: 0; }
-  @supports (height: 1dvh) { .sheet.fit-screen { --u: 1dvh; } }
+  @supports (height: 1dvh) { .sheet.fit-screen { --u: calc((var(--sh, 100dvh) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) / 100); } }
   .sheet.fit-screen .sheet-head { flex: none; padding-top: calc(max(6px, 1.2 * var(--u)) + env(safe-area-inset-top, 0px)); padding-bottom: max(6px, calc(1.2 * var(--u))); }
   .sheet.fit-screen .full-title strong { font-size: clamp(15px, calc(3 * var(--u)), 24px); }
   .sheet.fit-screen .full-title small { font-size: clamp(11px, calc(2 * var(--u)), 15px); }
@@ -798,10 +802,10 @@ button.dpool-row { cursor: pointer; }
    以 100u 為視窗高：輪盤邊長 --wheel ＝ 43u（再與畫面寬度 88% 取小），名字區最少 26u（頭像 10u、名字 9.5u、全名約 3.2u），
    其餘（標題列、獎項行、狀態列、內距、外距）約 33u。選秀的大螢幕直向不在這裡，仍是上下疊、可捲動。 */
 @media (orientation: portrait) {
-  .sheet.draw-fit { --u: 1vh; --pad: max(10px, calc(2.2 * var(--u))); display: flex; flex-direction: column; overflow: hidden; padding-bottom: calc(2 * var(--u) + env(safe-area-inset-bottom, 0px)); }
+  .sheet.draw-fit { --u: calc((var(--sh, 100vh) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) / 100); --pad: max(10px, calc(2.2 * var(--u))); display: flex; flex-direction: column; overflow: hidden; padding-bottom: calc(2 * var(--u) + env(safe-area-inset-bottom, 0px)); }
   .sheet.draw-fit { scrollbar-width: none; -ms-overflow-style: none; overscroll-behavior: none; touch-action: none; }
   .sheet.draw-fit::-webkit-scrollbar { display: none; width: 0; height: 0; }
-  @supports (height: 1dvh) { .sheet.draw-fit { --u: 1dvh; } }
+  @supports (height: 1dvh) { .sheet.draw-fit { --u: calc((var(--sh, 100dvh) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) / 100); } }
   .sheet.draw-fit .sheet-head { flex: none; padding-top: calc(max(6px, 1.2 * var(--u)) + env(safe-area-inset-top, 0px)); padding-bottom: max(6px, calc(1.2 * var(--u))); }
   .sheet.draw-fit .full-title strong { font-size: clamp(15px, calc(3 * var(--u)), 24px); }
   .sheet.draw-fit .full-title small { font-size: clamp(11px, calc(2 * var(--u)), 15px); }

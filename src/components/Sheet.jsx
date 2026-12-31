@@ -43,8 +43,8 @@ export default function Sheet({ label, onClose, head, full = false, className = 
   const goRef = useRef(go);
   goRef.current = go;
 
-  // --u ＝ 視窗本體實際高度的 1%。視窗本體是 overlay（position: fixed; inset: 0）的 100%，永遠等於真正看得到的高度；
-  // CSS 裡的 1dvh 只是還沒量到之前的備用值。尺寸一變（轉向、網址列收放、投影機換解析度）就重算，
+  // --sh ＝ 視窗本體實際高度（--u 是它扣掉安全區域後的 1%，見 app.css）。視窗本體是 overlay（position: fixed; inset: 0）的 100%，永遠等於真正看得到的高度；
+  // CSS 裡的 100dvh 只是還沒量到之前的備用值。尺寸一變（轉向、網址列收放、投影機換解析度）就重算，
   // 值有變時發一個 resize，讓 FitText、FitList 照新的字級重量一次（它們的卡片尺寸不一定跟著變，ResizeObserver 不會通知）
   useLayoutEffect(() => {
     const el = panel.current;
@@ -52,9 +52,9 @@ export default function Sheet({ label, onClose, head, full = false, className = 
     const apply = () => {
       const h = el.clientHeight;
       if (h <= 0) return;
-      const u = Math.round(h * 10) / 1000; // 0.01px 為單位，避免小數雜訊一直觸發
-      if (el.style.getPropertyValue('--u') === `${u}px`) return;
-      el.style.setProperty('--u', `${u}px`);
+      // 只寫視窗本體的高度（--sh），--u 由 CSS 用它扣掉上下安全區域後除以 100（JS 讀不到 env()，CSS 才算得出來）
+      if (el.style.getPropertyValue('--sh') === `${h}px`) return;
+      el.style.setProperty('--sh', `${h}px`);
       window.dispatchEvent(new Event('resize'));
     };
     apply();
